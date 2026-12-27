@@ -1,0 +1,68 @@
+{
+  "4.0": {
+    "cases": 80,
+    "passed": 16,
+    "flows": {
+      "next": {
+        "passed": 0,
+        "cases": 16
+      },
+      "compare": {
+        "passed": 0,
+        "cases": 16
+      },
+      "explain": {
+        "passed": 0,
+        "cases": 16
+      },
+      "correct": {
+        "passed": 16,
+        "cases": 16
+      },
+      "prepare": {
+        "passed": 0,
+        "cases": 16
+      }
+    },
+    "turns": 240,
+    "routers": {
+      "rules": 240
+    },
+    "median_ms": 520.6,
+    "p95_ms": 957.2,
+    "adoption_requests": 0
+  },
+  "5.0": {
+    "cases": 80,
+    "passed": 80,
+    "flows": {
+      "next": {
+        "passed": 16,
+        "cases": 16
+      },
+      "compare": {
+        "passed": 16,
+        "cases": 16
+      },
+      "explain": {
+        "passed": 16,
+        "cases": 16
+      },
+      "correct": {
+        "passed": 16,
+        "cases": 16
+      },
+      "prepare": {
+        "passed": 16,
+        "cases": 16
+      }
+    },
+    "turns": 240,
+    "routers": {
+      "tfidf-lr-ru-v1": 240
+    },
+    "median_ms": 47.0,
+    "p95_ms": 77.3,
+    "adoption_requests": 0
+  }
+}

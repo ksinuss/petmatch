@@ -1,0 +1,131 @@
+text,expected,predicted,confidence
+Ищем семейную собачку на северо-западе Москвы,find_pet,find_pet,0.49303
+Покажите молодых котят с прививками,find_pet,find_pet,0.28944
+"Я бы взяла маленькую крыску, есть такие?",find_pet,find_pet,0.59313
+"Нам с мужем нужен питомец, желательно щенок",find_pet,find_pet,0.36505
+Завести бы хомячка или мышку,find_pet,find_pet,0.82787
+Кого-нибудь из грызунов в Казани найдёте?,find_pet,find_pet,0.94118
+"Давно присматриваюсь к корги, у кого-нибудь есть?",find_pet,find_pet,0.8694
+Хотим в семью кота взрослого до пяти лет,find_pet,refine_search,0.25143
+Выведи собак среднего размера из Новосибирска,find_pet,find_pet,0.44224
+Подыщешь мне пару попугайчиков в пределах города?,find_pet,find_pet,0.39343
+"Ты видишь мои предпочтения, предложи тройку лучших",recommend_pet,recommend_pet,0.797
+Какой характер животного подойдёт моему образу жизни?,recommend_pet,get_details,0.45887
+"С учётом того, что я лайкала, кого посоветуешь?",recommend_pet,recommend_pet,0.79795
+Подбери по истории моего выбора,recommend_pet,recommend_pet,0.9552
+"Можешь предложить кого-то вроде тех, что нравились раньше?",recommend_pet,care_advice,0.21563
+Покажи мне персональные рекомендации на сегодня,recommend_pet,recommend_pet,0.98712
+Чья анкета лучше совпадает с моим профилем?,recommend_pet,recommend_pet,0.79534
+"Посмотри мой профиль, там уже всё заполнила, кто подойдёт?",recommend_pet,recommend_pet,0.83938
+"У нас маленькая студия и малыш, кого посоветуете?",recommend_pet,recommend_pet,0.16279
+На основе моих оценок предложи друзей,recommend_pet,recommend_pet,0.81934
+А сколько лет Кузе?,get_details,get_details,0.67821
+Открой вторую карточку целиком,get_details,get_details,0.95661
+Какая именно порода у первого кота?,get_details,explain_recommendation,0.29846
+Дай побольше информации о Весте,get_details,compare_pets,0.26145
+Есть фото четвёртого щенка?,get_details,find_pet,0.44475
+А на поводке она умеет ходить?,get_details,prepare_request,0.3908
+Интересует история вот этого кролика,get_details,find_pet,0.37781
+Покажи подробнее номер три из списка выше,get_details,get_details,0.8211
+"Скажи, Марс уже привит или ещё нет?",get_details,show_more,0.50351
+"Подскажи, какого размера пёс на фото",get_details,get_details,0.65332
+Можно сравнение позиций один и три?,compare_pets,compare_pets,0.84397
+"Покажи, в чём разница между Луной и Кузей",compare_pets,compare_pets,0.65342
+Сравни остальных двух по активности,compare_pets,compare_pets,0.92535
+Что общего и чем отличаются обе кошечки?,compare_pets,compare_pets,0.82165
+Сопоставим первого с последним по возрасту,compare_pets,compare_pets,0.90209
+Из этой пары кого стоит выбрать для маленькой квартиры?,compare_pets,compare_pets,0.47764
+Помоги определиться между номерами два и четыре,compare_pets,compare_pets,0.72838
+Где посмотреть отличия этих трёх собачек?,compare_pets,compare_pets,0.52487
+Кто спокойнее из этих котят?,compare_pets,compare_pets,0.41431
+Дай таблицу сравнения именно этих двух,compare_pets,compare_pets,0.9902
+"Не старше двух, остальное оставь",refine_search,refine_search,0.88648
+Сузь подборку до рыжих,refine_search,recommend_pet,0.32421
+Теперь пусть будут крупнее и постарше,refine_search,refine_search,0.9767
+Снимаем требование по полу,refine_search,recommend_pet,0.17444
+Вместо Казани смотри в Питере,refine_search,find_pet,0.90617
+Оставь текущие условия кроме размера,refine_search,refine_search,0.6913
+А если до трёх лет включительно?,refine_search,refine_search,0.69039
+Бери только тех кто уживается с котом,refine_search,get_shelter,0.29697
+"Знаешь, лучше девочку помоложе",refine_search,refine_search,0.62329
+Породу теперь можно не учитывать,refine_search,refine_search,0.50962
+А кто-нибудь ещё под такие условия найдётся?,show_more,show_more,0.31942
+Дай следующую четвёрку,show_more,show_more,0.93521
+Что идёт дальше по списку?,show_more,show_more,0.85401
+Предложи пару других зверей,show_more,show_more,0.7288
+"Есть похожие, которых пока не видели?",show_more,negative_feedback,0.27882
+"Следующих, пожалуйста, и без повторов",show_more,show_more,0.82975
+"Хорошо, хочу взглянуть на остальные анкеты",show_more,prepare_request,0.34361
+Ещё две таких же можешь подобрать?,show_more,show_more,0.62343
+"Листай, я смотрю",show_more,reset_search,0.42996
+Хочу увидеть продолжение списка,show_more,favorites,0.27694
+"Этот для меня чересчур шумный, пропущу",negative_feedback,negative_feedback,0.89829
+Не понравились мне рыжие малыши,negative_feedback,negative_feedback,0.89978
+Никого из показанных не рассматриваю,negative_feedback,find_pet,0.52796
+Отказываюсь от этой кошки из-за расстояния,negative_feedback,negative_feedback,0.25556
+Я такого не потяну по времени,negative_feedback,negative_feedback,0.95328
+"Дизлайк последнему, боюсь больших собак",negative_feedback,compare_pets,0.46335
+"Видимо, это совсем не мой питомец",negative_feedback,negative_feedback,0.38158
+Эти трое мне не подойдут,negative_feedback,negative_feedback,0.68475
+"Нет, мне его характер совсем не нравится",negative_feedback,negative_feedback,0.97986
+"Пропускаю Лаки, она слишком большая",negative_feedback,negative_feedback,0.86375
+"Напомни, кого я сохраняла вчера",favorites,favorites,0.48696
+"Я добавила Барсика в закладки, он там?",favorites,favorites,0.8023
+Кто остался в моём списке избранных?,favorites,favorites,0.7351
+Открой мои сохранёнки,favorites,favorites,0.9178
+"Покажешь те анкеты, которые откладывала?",favorites,favorites,0.17437
+Найди щенков у меня в избранном,favorites,favorites,0.73459
+Можно подборку среди отмеченных закладкой?,favorites,favorites,0.90257
+Зайдём в мои сохранённые,favorites,favorites,0.99369
+Я хочу посмотреть отложенную собаку,favorites,favorites,0.46751
+Что я сохранила в закладках на прошлой неделе?,favorites,favorites,0.98974
+У какого приюта сейчас Рута?,get_shelter,get_shelter,0.88525
+"Покажи аккаунт человека, который отдаёт кошку",get_shelter,get_shelter,0.51986
+"Расскажи о тех, кто за ней ухаживает",get_shelter,get_shelter,0.595
+Как зовут куратора первой собаки,get_shelter,care_advice,0.57058
+В какой части города расположен приют?,get_shelter,get_shelter,0.77393
+Адрес владельца последнего питомца есть?,get_shelter,get_shelter,0.82746
+Хочу глянуть страницу этого приюта,get_shelter,get_shelter,0.75893
+А хозяин кто у этого попугая?,get_shelter,get_shelter,0.82375
+Как найти профиль хозяйки Буси?,get_shelter,get_shelter,0.30165
+"Откуда волонтёры, которые его пристраивают?",get_shelter,get_details,0.23186
+Хочу пригласить владельца в чат про этого кота,prepare_request,prepare_request,0.55798
+Оформляем знакомство с последней кошечкой,prepare_request,prepare_request,0.78964
+Давай подадим заявку на Пятнашку,prepare_request,prepare_request,0.97703
+Помоги отправить запрос куратору,prepare_request,care_advice,0.38661
+Готова встретиться с третьим псом,prepare_request,prepare_request,0.91281
+Можно начать общение с хозяином Лаки?,prepare_request,reset_search,0.61701
+"Я решила взять Весту, как записаться на встречу?",prepare_request,prepare_request,0.98696
+Готов оформить отклик по второму варианту,prepare_request,prepare_request,0.49541
+Составь заявку насчёт этого питомца,prepare_request,prepare_request,0.37007
+"Хочу написать человеку, который его отдаёт",prepare_request,prepare_request,0.83813
+Чем объясняются эти восемьдесят процентов?,explain_recommendation,explain_recommendation,0.81881
+Что именно совпало у меня с этим котом?,explain_recommendation,explain_recommendation,0.54947
+Какие факторы учёл алгоритм?,explain_recommendation,care_advice,0.30395
+На основании чего предложили Марса?,explain_recommendation,recommend_pet,0.3226
+Почему из всех собак вы советуете именно эту?,explain_recommendation,explain_recommendation,0.9117
+Поясни оценку для последней карточки,explain_recommendation,explain_recommendation,0.30629
+"Что повлияло на то, что вы выбрали его?",explain_recommendation,explain_recommendation,0.861
+Как определяется наша совместимость с Розой?,explain_recommendation,explain_recommendation,0.90736
+Раскрой причины этой рекомендации,explain_recommendation,recommend_pet,0.88225
+За счёт чего он так высоко в списке?,explain_recommendation,explain_recommendation,0.39059
+"Стоп, давай полностью перезапустим поиск",reset_search,reset_search,0.55272
+Убери все предыдущие пожелания,reset_search,reset_search,0.88351
+"Никаких старых критериев, начинаем с нуля",reset_search,find_pet,0.15579
+"Надо забыть то, что обсуждалось раньше",reset_search,care_advice,0.37293
+Прекрати этот диалог и начни другой,reset_search,reset_search,0.48231
+Снести бы все фильтры разом,reset_search,reset_search,0.90407
+"Сотри условия, я ищу заново",reset_search,reset_search,0.84881
+Перейдём к новому поиску с чистого листа,reset_search,reset_search,0.97853
+Сброс параметров целиком,reset_search,reset_search,0.48518
+Хочу очистить наш разговор,reset_search,reset_search,0.8099
+Что надо приобрести к приезду котёнка?,care_advice,care_advice,0.52994
+Как подготовить квартиру к собаке из приюта?,care_advice,care_advice,0.82984
+Какие задать вопросы волонтёрам при знакомстве?,care_advice,care_advice,0.6843
+К чему готовиться при переезде кота домой?,care_advice,care_advice,0.59457
+Расскажешь о первых днях с собакой дома?,care_advice,care_advice,0.27572
+Нужен список вещей перед встречей хорька,care_advice,find_pet,0.71232
+Каким должен быть уход за шиншиллой?,care_advice,care_advice,0.60391
+Как приучают котят к лотку?,care_advice,care_advice,0.81113
+Помоги разобраться с адаптацией питомца,care_advice,care_advice,0.3564
+Как сделать дом безопасным до приезда щенка?,care_advice,care_advice,0.77945
