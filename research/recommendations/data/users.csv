@@ -1,0 +1,381 @@
+user_id,cohort,type,size,activity,sex,age,city
+1000001,reference,guinea_pig,small,low,,,
+1000002,reference,,,,male,,Казань
+1000003,reference,,small,,female,,
+1000004,reference,cat,small,high,,,
+1000005,reference,dog,,low,,,
+1000006,reference,,,high,female,,Москва
+1000007,reference,rabbit,,medium,female,,Москва
+1000008,reference,,,low,male,1–3 года,Казань
+1000009,reference,cat,,medium,female,,
+1000010,reference,ferret,,medium,,,Новосибирск
+1000011,reference,rabbit,small,,,,Москва
+1000012,reference,bird,,high,,1–3 года,
+1000013,reference,dog,large,,female,,Екатеринбург
+1000014,reference,mouse,,,,,Санкт-Петербург
+1000015,reference,,small,,,До года,Казань
+1000016,reference,,,,,1–3 года,Санкт-Петербург
+1000017,reference,turtle,medium,medium,,,Новосибирск
+1000018,reference,cat,small,,male,,Санкт-Петербург
+1000019,reference,guinea_pig,small,high,,,Новосибирск
+1000020,reference,bird,,high,female,,Санкт-Петербург
+1000021,reference,chinchilla,,medium,,,Казань
+1000022,reference,,,medium,male,,Москва
+1000023,reference,dog,,,male,,Санкт-Петербург
+1000024,reference,cat,small,,,,
+1000025,reference,cat,,low,female,1–3 года,Москва
+1000026,reference,,small,,,1–3 года,Москва
+1000027,reference,degu,,high,male,1–3 года,Москва
+1000028,reference,dog,medium,high,,1–3 года,Новосибирск
+1000029,reference,,,,,,Екатеринбург
+1000030,reference,,,,,До года,Казань
+1000031,reference,,,,,,Москва
+1000032,reference,,small,,,,Казань
+1000033,reference,dog,,high,,,Новосибирск
+1000034,reference,,,medium,female,До года,
+1000035,reference,cat,,medium,,,
+1000036,reference,hamster,small,,,,Екатеринбург
+1000037,reference,,small,,,До года,Москва
+1000038,reference,,,,male,,Екатеринбург
+1000039,reference,rat,,,,До года,Москва
+1000040,reference,reptile,,low,,,Санкт-Петербург
+1000041,reference,cat,small,low,,,Санкт-Петербург
+1000042,reference,rabbit,small,,,1–3 года,Казань
+1000043,reference,,,,,,Санкт-Петербург
+1000044,reference,,small,high,,,Казань
+1000045,reference,,,medium,female,,Екатеринбург
+1000046,reference,bird,small,low,female,1–3 года,
+1000047,reference,other,medium,,male,,
+1000048,reference,,large,high,male,,
+1000049,reference,rabbit,,medium,,,Казань
+1000050,reference,,small,low,,1–3 года,
+1000051,reference,,small,medium,male,,
+1000052,reference,rabbit,small,low,,,Новосибирск
+1000053,reference,dog,,high,,,Санкт-Петербург
+1000054,reference,,,,,,Санкт-Петербург
+1000055,reference,rabbit,small,,female,До года,
+1000056,reference,dog,,medium,male,,Санкт-Петербург
+1000057,reference,dog,small,,male,До года,
+1000058,reference,rat,small,high,,,
+1000059,reference,dog,,,,,Казань
+1000060,reference,dog,,high,male,1–3 года,
+1000061,reference,degu,small,medium,,,
+1000062,reference,dog,,medium,,До года,Казань
+1000063,reference,rabbit,,low,,,
+1000064,reference,bird,,,male,,Москва
+1000065,reference,reptile,,,male,,Санкт-Петербург
+1000066,reference,dog,medium,high,,,
+1000067,reference,dog,small,,,1–3 года,Новосибирск
+1000068,reference,,small,high,female,,Москва
+1000069,reference,dog,,high,,,Новосибирск
+1000070,reference,cat,,,,До года,
+1000071,reference,reptile,,,,,Москва
+1000072,reference,cat,small,medium,,,
+1000073,reference,cat,,medium,,1–3 года,
+1000074,reference,reptile,small,medium,female,До года,Екатеринбург
+1000075,reference,,small,,male,1–3 года,Новосибирск
+1000076,reference,dog,,low,,До года,
+1000077,reference,,,,,,Екатеринбург
+1000078,reference,cat,,,male,,Казань
+1000079,reference,cat,,,,1–3 года,Новосибирск
+1000080,reference,,,,,,Санкт-Петербург
+1000081,reference,mouse,,,,До года,Новосибирск
+1000082,reference,rat,,low,male,,Санкт-Петербург
+1000083,reference,bird,,medium,,,Екатеринбург
+1000084,reference,ferret,,high,female,,Казань
+1000085,reference,dog,,medium,,,Москва
+1000086,reference,,small,low,,,Санкт-Петербург
+1000087,reference,rat,small,,,До года,Казань
+1000088,reference,dog,,high,male,,Екатеринбург
+1000089,reference,,small,low,male,До года,
+1000090,reference,cat,,,female,,Екатеринбург
+1000091,reference,,,,,,Москва
+1000092,reference,dog,,,,,Новосибирск
+1000093,reference,,small,high,,,
+1000094,reference,,,low,,,Казань
+1000095,reference,cat,,low,male,,
+1000096,reference,bird,,high,,,Екатеринбург
+1000097,reference,guinea_pig,,high,,,Санкт-Петербург
+1000098,reference,rat,,low,,,
+1000099,reference,,,high,male,,Казань
+1000100,reference,dog,large,,,,Казань
+1000101,train,,,,,,Казань
+1000102,train,amphibian,,low,female,,Санкт-Петербург
+1000103,train,,small,high,,,
+1000104,train,,large,,,1–3 года,Новосибирск
+1000105,train,cat,,low,,До года,Казань
+1000106,train,,,high,,,Москва
+1000107,train,rabbit,,low,male,,Екатеринбург
+1000108,train,cat,small,,,,Москва
+1000109,train,,small,medium,,1–3 года,Москва
+1000110,train,,small,high,,,Екатеринбург
+1000111,train,chinchilla,small,medium,,,
+1000112,train,dog,,low,,,Казань
+1000113,train,cat,small,high,female,,Москва
+1000114,train,guinea_pig,,medium,male,,Москва
+1000115,train,dog,medium,high,male,,Москва
+1000116,train,dog,large,,male,1–3 года,
+1000117,train,dog,small,,,,Москва
+1000118,train,dog,,low,,,Санкт-Петербург
+1000119,train,cat,,,,,Санкт-Петербург
+1000120,train,,small,medium,,1–3 года,Санкт-Петербург
+1000121,train,fish,,low,,1–3 года,Москва
+1000122,train,ferret,small,,,,Казань
+1000123,train,reptile,small,medium,male,,
+1000124,train,reptile,,,,,Москва
+1000125,train,,medium,high,,1–3 года,Казань
+1000126,train,dog,,low,male,До года,Санкт-Петербург
+1000127,train,cat,small,low,,,Москва
+1000128,train,rabbit,small,high,,1–3 года,Казань
+1000129,train,,,high,,До года,Новосибирск
+1000130,train,cat,small,,female,,
+1000131,train,cat,small,,female,1–3 года,Москва
+1000132,train,cat,,,,,Москва
+1000133,train,rabbit,small,medium,,До года,
+1000134,train,,small,low,,,
+1000135,train,rabbit,,low,,,
+1000136,train,other,medium,,,До года,Санкт-Петербург
+1000137,train,hamster,small,medium,,До года,Казань
+1000138,train,dog,,high,,,Казань
+1000139,train,rabbit,small,,,,Екатеринбург
+1000140,train,cat,,medium,,До года,Москва
+1000141,train,,medium,,female,,Москва
+1000142,train,dog,large,low,male,,Москва
+1000143,train,dog,,,,,
+1000144,train,dog,large,,,,Москва
+1000145,train,rabbit,,low,female,,
+1000146,train,rabbit,,,,1–3 года,Санкт-Петербург
+1000147,train,dog,medium,medium,female,1–3 года,Новосибирск
+1000148,train,,small,,female,,
+1000149,train,cat,,high,,,Казань
+1000150,train,rabbit,small,low,,,Новосибирск
+1000151,train,amphibian,,high,,,Екатеринбург
+1000152,train,ferret,,medium,,,Санкт-Петербург
+1000153,train,cat,,high,female,,
+1000154,train,,small,high,female,,Екатеринбург
+1000155,train,rabbit,,,male,,Санкт-Петербург
+1000156,train,,small,,,,
+1000157,train,cat,,,,1–3 года,
+1000158,train,,small,high,,,Санкт-Петербург
+1000159,train,bird,,,,1–3 года,Санкт-Петербург
+1000160,train,,,medium,,,Москва
+1000161,train,amphibian,small,,female,,Москва
+1000162,train,chinchilla,small,,,,Екатеринбург
+1000163,train,,small,high,female,,
+1000164,train,rat,small,high,,,Москва
+1000165,train,,,,,,Санкт-Петербург
+1000166,train,dog,,medium,male,,Санкт-Петербург
+1000167,train,,small,medium,,1–3 года,Москва
+1000168,train,chinchilla,small,,female,До года,
+1000169,train,cat,,low,,1–3 года,Екатеринбург
+1000170,train,ferret,,low,,До года,
+1000171,train,,,medium,female,,
+1000172,train,,,low,,,Санкт-Петербург
+1000173,train,cat,,,female,,
+1000174,train,amphibian,small,medium,female,,Казань
+1000175,train,dog,,high,,До года,Москва
+1000176,train,dog,,,,,Санкт-Петербург
+1000177,train,dog,,low,,,Москва
+1000178,train,rabbit,small,,,До года,Москва
+1000179,train,bird,,,,,Новосибирск
+1000180,train,dog,small,,male,,Екатеринбург
+1000181,train,,small,high,,1–3 года,Москва
+1000182,train,,,,,До года,
+1000183,train,cat,small,high,,,Санкт-Петербург
+1000184,train,,,,,1–3 года,Москва
+1000185,train,bird,,low,,,Санкт-Петербург
+1000186,train,,,low,,,Казань
+1000187,train,,,high,female,,Санкт-Петербург
+1000188,train,mini_pig,medium,low,,,Санкт-Петербург
+1000189,train,bird,small,high,,,Екатеринбург
+1000190,train,cat,,low,,1–3 года,Казань
+1000191,train,,small,,,,
+1000192,train,,,medium,,1–3 года,Казань
+1000193,train,dog,medium,medium,,1–3 года,Москва
+1000194,train,,small,,,,Казань
+1000195,train,rabbit,,high,,,Москва
+1000196,train,cat,,,female,1–3 года,Москва
+1000197,train,cat,small,medium,,,
+1000198,train,dog,small,,,,Москва
+1000199,train,invertebrate,small,medium,male,,
+1000200,train,dog,large,,male,,Санкт-Петербург
+1000201,train,fish,,low,female,,
+1000202,train,,,high,,До года,
+1000203,train,degu,,high,,,Санкт-Петербург
+1000204,train,bird,,medium,,,Казань
+1000205,train,bird,small,,,,Санкт-Петербург
+1000206,train,cat,,,female,,Новосибирск
+1000207,train,invertebrate,,,,1–3 года,Казань
+1000208,train,rabbit,,,male,1–3 года,
+1000209,train,hedgehog,,low,female,До года,
+1000210,train,cat,small,high,female,1–3 года,Москва
+1000211,train,,,,,До года,Казань
+1000212,train,cat,,low,male,,Москва
+1000213,train,dog,,high,,,Екатеринбург
+1000214,train,cat,small,,,1–3 года,Санкт-Петербург
+1000215,train,dog,,high,female,До года,Екатеринбург
+1000216,train,rat,,high,,,
+1000217,train,rabbit,small,low,,,Екатеринбург
+1000218,train,,small,high,,,
+1000219,train,guinea_pig,small,,,,
+1000220,train,degu,small,,,,Екатеринбург
+1000221,train,dog,large,medium,,,
+1000222,train,,small,,,,Москва
+1000223,train,dog,,medium,,,Новосибирск
+1000224,train,,,medium,,,Новосибирск
+1000225,train,dog,,high,male,До года,Екатеринбург
+1000226,train,dog,small,,male,,Москва
+1000227,train,dog,,,male,,Москва
+1000228,train,,,high,male,,Санкт-Петербург
+1000229,train,,,,male,,
+1000230,train,dog,,low,,,Москва
+1000231,train,dog,medium,,male,,
+1000232,train,,small,low,,,Екатеринбург
+1000233,train,mini_pig,,,female,До года,Санкт-Петербург
+1000234,train,,small,medium,female,,
+1000235,train,,small,high,,,Новосибирск
+1000236,train,cat,,,female,,
+1000237,train,,,high,,,Казань
+1000238,train,,small,,,,
+1000239,train,cat,small,,male,До года,Санкт-Петербург
+1000240,train,,,,,1–3 года,Москва
+1000241,train,bird,small,,,До года,Новосибирск
+1000242,train,ferret,,,,,Новосибирск
+1000243,train,cat,small,low,,,Санкт-Петербург
+1000244,train,dog,small,,female,До года,Санкт-Петербург
+1000245,train,hamster,small,,,До года,Новосибирск
+1000246,train,,,medium,,,Новосибирск
+1000247,train,rat,,,male,До года,
+1000248,train,degu,,,,,
+1000249,train,guinea_pig,,high,,,Екатеринбург
+1000250,train,dog,,high,,1–3 года,
+1000251,train,rat,small,high,male,,Санкт-Петербург
+1000252,train,turtle,,high,female,,Новосибирск
+1000253,train,,,,,,Екатеринбург
+1000254,train,mini_pig,,high,,,
+1000255,train,mouse,,high,,,Санкт-Петербург
+1000256,train,,medium,,,,Москва
+1000257,train,cat,,high,,,Новосибирск
+1000258,train,chinchilla,small,low,,До года,Казань
+1000259,train,reptile,,high,female,,Москва
+1000260,train,degu,small,,male,1–3 года,Санкт-Петербург
+1000261,test,cat,,medium,,,Новосибирск
+1000262,test,dog,,medium,,,Санкт-Петербург
+1000263,test,rat,small,low,,До года,
+1000264,test,ferret,,,,,Казань
+1000265,test,fish,small,,,,Екатеринбург
+1000266,test,ferret,,,,1–3 года,
+1000267,test,cat,,,,,Казань
+1000268,test,mouse,,,,,Санкт-Петербург
+1000269,test,,,high,male,,
+1000270,test,,,,,,Москва
+1000271,test,dog,,high,,До года,Казань
+1000272,test,bird,small,,female,1–3 года,Новосибирск
+1000273,test,chinchilla,small,,,,
+1000274,test,mini_pig,medium,low,,,Казань
+1000275,test,reptile,small,medium,,,
+1000276,test,chinchilla,,,,1–3 года,Новосибирск
+1000277,test,dog,medium,low,,1–3 года,Москва
+1000278,test,reptile,,,,,Казань
+1000279,test,bird,small,,,1–3 года,Екатеринбург
+1000280,test,,small,low,,,
+1000281,test,chinchilla,small,high,,,Казань
+1000282,test,cat,small,low,,,
+1000283,test,cat,small,low,,,Санкт-Петербург
+1000284,test,cat,small,high,female,,
+1000285,test,,medium,,,,
+1000286,test,,,low,,,Новосибирск
+1000287,test,rabbit,,low,,1–3 года,Санкт-Петербург
+1000288,test,degu,small,low,female,,Москва
+1000289,test,,small,medium,female,,Екатеринбург
+1000290,test,dog,,,,,Екатеринбург
+1000291,test,rabbit,,low,,,
+1000292,test,rabbit,,,,,Москва
+1000293,test,mouse,,medium,female,,Санкт-Петербург
+1000294,test,reptile,,high,female,1–3 года,Санкт-Петербург
+1000295,test,,,medium,female,1–3 года,
+1000296,test,cat,small,low,,,Москва
+1000297,test,,small,,,,Санкт-Петербург
+1000298,test,cat,small,,,,Казань
+1000299,test,dog,large,high,,1–3 года,Екатеринбург
+1000300,test,dog,small,high,,До года,
+1000301,test,dog,small,medium,,1–3 года,Екатеринбург
+1000302,test,cat,small,,female,,Новосибирск
+1000303,test,bird,small,,,,Санкт-Петербург
+1000304,test,,,medium,,,Новосибирск
+1000305,test,reptile,small,,,,Казань
+1000306,test,,small,high,,,Москва
+1000307,test,,,,,,Казань
+1000308,test,other,,high,male,,Санкт-Петербург
+1000309,test,dog,small,medium,,,Новосибирск
+1000310,test,,,medium,,,
+1000311,test,dog,medium,high,,1–3 года,
+1000312,test,dog,,medium,male,,Санкт-Петербург
+1000313,test,rabbit,,high,,,
+1000314,test,dog,large,high,,,Новосибирск
+1000315,test,,,,,,
+1000316,test,,,,female,,Новосибирск
+1000317,test,rabbit,,,,1–3 года,Санкт-Петербург
+1000318,test,cat,small,medium,female,1–3 года,
+1000319,test,guinea_pig,,low,,До года,Санкт-Петербург
+1000320,test,cat,small,,female,,Казань
+1000321,test,cat,,medium,,,
+1000322,test,reptile,small,,,1–3 года,Москва
+1000323,test,ferret,small,medium,,,
+1000324,test,,,low,,1–3 года,Санкт-Петербург
+1000325,test,cat,,medium,,1–3 года,Санкт-Петербург
+1000326,test,rat,small,low,,До года,
+1000327,test,rabbit,,,,,Казань
+1000328,test,cat,,low,,1–3 года,Санкт-Петербург
+1000329,test,degu,small,medium,,,Москва
+1000330,test,cat,small,low,,1–3 года,
+1000331,test,cat,,medium,male,До года,Санкт-Петербург
+1000332,test,dog,,medium,male,,Казань
+1000333,test,cat,small,,,,
+1000334,test,,,low,,,Новосибирск
+1000335,test,guinea_pig,small,,,,Казань
+1000336,test,rabbit,,medium,,1–3 года,Казань
+1000337,test,rat,small,low,male,,Екатеринбург
+1000338,test,,small,medium,male,,Москва
+1000339,test,cat,small,medium,,До года,Екатеринбург
+1000340,test,guinea_pig,,medium,,,Москва
+1000341,test,,,,,,
+1000342,test,rat,small,low,male,До года,Екатеринбург
+1000343,test,mouse,small,,,,
+1000344,test,bird,small,,,,Казань
+1000345,test,,,low,male,,Новосибирск
+1000346,test,reptile,,medium,male,,Казань
+1000347,test,hedgehog,,high,,,Екатеринбург
+1000348,test,fish,,low,,,
+1000349,test,fish,,low,,1–3 года,Санкт-Петербург
+1000350,test,dog,large,medium,,1–3 года,Санкт-Петербург
+1000351,test,,,high,,,Москва
+1000352,test,cat,,,female,,Москва
+1000353,test,mini_pig,medium,high,,,
+1000354,test,hamster,small,low,male,До года,Новосибирск
+1000355,test,mouse,,,,,Санкт-Петербург
+1000356,test,guinea_pig,small,,,,Казань
+1000357,test,,medium,high,,,Москва
+1000358,test,dog,,,male,,
+1000359,test,,small,low,,,Новосибирск
+1000360,test,dog,,,,1–3 года,Санкт-Петербург
+1000361,test,reptile,medium,high,,До года,Екатеринбург
+1000362,test,,,medium,,1–3 года,Санкт-Петербург
+1000363,test,dog,medium,medium,male,,
+1000364,test,mouse,,high,,,Казань
+1000365,test,,,high,,,Санкт-Петербург
+1000366,test,,,low,,,Казань
+1000367,test,other,,low,,,
+1000368,test,rabbit,,low,,,
+1000369,test,ferret,,,,До года,Москва
+1000370,test,guinea_pig,small,low,,1–3 года,Санкт-Петербург
+1000371,test,,,low,,,Казань
+1000372,test,,,high,,До года,
+1000373,test,dog,,high,,,Москва
+1000374,test,reptile,,,,,
+1000375,test,dog,,,,,Москва
+1000376,test,cat,,,,,
+1000377,test,reptile,,low,,1–3 года,Казань
+1000378,test,dog,large,low,,1–3 года,Москва
+1000379,test,hamster,,,,,Москва
+1000380,test,,medium,,,,
