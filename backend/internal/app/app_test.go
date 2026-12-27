@@ -13,9 +13,9 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-	"petmatch.local/backend/internal/app"
-	"petmatch.local/backend/internal/config"
-	"petmatch.local/backend/internal/database"
+	"github.com/tkachevamaria/petmatch/backend/internal/app"
+	"github.com/tkachevamaria/petmatch/backend/internal/config"
+	"github.com/tkachevamaria/petmatch/backend/internal/database"
 )
 
 // client — тонкая обёртка над httptest для чтения сценариев «как у пользователя».
@@ -56,7 +56,9 @@ func (c *client) serve(req *http.Request) (int, map[string]any, []any) {
 	return w.Code, obj, arr
 }
 
-func newServer(t *testing.T) http.Handler {
+func newServer(t *testing.T) http.Handler { return newServerWithAI(t, "", "") }
+
+func newServerWithAI(t *testing.T, key, base string) http.Handler {
 	t.Helper()
 	gin.SetMode(gin.TestMode)
 
@@ -70,7 +72,7 @@ func newServer(t *testing.T) http.Handler {
 	}
 
 	cfg := config.Config{
-		AuthSecret: "test-secret", TokenTTLHrs: 1,
+		AuthSecret: "test-secret", TokenTTLHrs: 1, OpenAIAPIKey: key, OpenAIBaseURL: base, OpenAIModel: "openrouter/free",
 		UploadDir: filepath.Join(t.TempDir(), "uploads"), CORSOrigins: []string{"http://localhost"},
 	}
 	h, err := app.New(cfg, db)
@@ -114,15 +116,15 @@ func (c *client) uploadPhoto(petID int, data []byte) (int, map[string]any) {
 }
 
 // TestEndToEndScenario — главный сценарий курсовой:
-// хозяин публикует питомца → пользователь находит его в ленте, лайкает → мэтч.
+// приют публикует питомца → пользователь находит его в ленте, лайкает → мэтч → переписка.
 func TestEndToEndScenario(t *testing.T) {
 	h := newServer(t)
 
 	// 1. Приют регистрируется и создаёт анкету с фото.
-	owner := newClient(t, h)
-	ownerID := owner.register("owner@test.ru", "Мария", "user")
+	shelter := newClient(t, h)
+	shelterID := shelter.register("shelter@test.ru", "Приют «Лапы»", "shelter")
 
-	code, pet, _ := owner.do("POST", "/pets", map[string]any{
+	code, pet, _ := shelter.do("POST", "/pets", map[string]any{
 		"name": "Рич", "type": "dog", "breed": "Ретривер", "age": 1, "description": "Добрый щенок",
 	})
 	if code != http.StatusCreated || pet["adoption_mode"] != "open" {
@@ -130,12 +132,12 @@ func TestEndToEndScenario(t *testing.T) {
 	}
 	petID := num(pet, "id")
 
-	if code, resp := owner.uploadPhoto(petID, pngFile); code != http.StatusCreated || !strings.HasPrefix(resp["url"].(string), "/uploads/") {
+	if code, resp := shelter.uploadPhoto(petID, pngFile); code != http.StatusCreated || !strings.HasPrefix(resp["url"].(string), "/uploads/") {
 		t.Fatalf("загрузка фото: %d %v", code, resp)
 	}
 
 	// Свою анкету владелец в ленте не видит.
-	if _, _, feed := owner.do("GET", "/pets/feed", nil); len(feed) != 0 {
+	if _, _, feed := shelter.do("GET", "/pets/feed", nil); len(feed) != 0 {
 		t.Fatalf("владелец не должен видеть своих питомцев в ленте: %v", feed)
 	}
 
@@ -148,7 +150,7 @@ func TestEndToEndScenario(t *testing.T) {
 		t.Fatalf("в ленте должен быть 1 питомец, получили %d", len(feed))
 	}
 	card := feed[0].(map[string]any)
-	if card["name"] != "Рич" || card["owner_name"] != "Мария" || len(card["photos"].([]any)) != 1 {
+	if card["name"] != "Рич" || card["owner_name"] != "Приют «Лапы»" || len(card["photos"].([]any)) != 1 {
 		t.Fatalf("неполная карточка: %v", card)
 	}
 
@@ -157,28 +159,43 @@ func TestEndToEndScenario(t *testing.T) {
 	if code != http.StatusOK || res["match"] != true {
 		t.Fatalf("ожидали мэтч: %d %v", code, res)
 	}
-	if num(res, "match_id") == 0 {
-		t.Fatal("в ответе должен быть match_id")
-	}
+	matchID := num(res, "match_id")
 
 	// Питомец исчез из ленты.
 	if _, _, feed := user.do("GET", "/pets/feed", nil); len(feed) != 0 {
 		t.Fatalf("оценённый питомец не должен возвращаться в ленту: %v", feed)
 	}
 
-	// 4. Мэтч виден обеим сторонам, у каждого — со своим собеседником.
+	// 4. Диалог виден обеим сторонам, у каждого — со своим собеседником.
 	_, _, userMatches := user.do("GET", "/matches", nil)
-	_, _, ownerMatches := owner.do("GET", "/matches", nil)
-	if len(userMatches) != 1 || len(ownerMatches) != 1 {
-		t.Fatalf("мэтч должен быть у обоих: %d / %d", len(userMatches), len(ownerMatches))
+	_, _, shelterMatches := shelter.do("GET", "/matches", nil)
+	if len(userMatches) != 1 || len(shelterMatches) != 1 {
+		t.Fatalf("диалог должен быть у обоих: %d / %d", len(userMatches), len(shelterMatches))
 	}
-	if p := userMatches[0].(map[string]any)["partner"].(map[string]any); num(p, "id") != ownerID {
-		t.Errorf("у пользователя собеседник — хозяин, получили %v", p)
+	if p := userMatches[0].(map[string]any)["partner"].(map[string]any); num(p, "id") != shelterID {
+		t.Errorf("у пользователя собеседник — приют, получили %v", p)
 	}
-	if p := ownerMatches[0].(map[string]any)["partner"].(map[string]any); num(p, "id") != userID {
-		t.Errorf("у хозяина собеседник — пользователь, получили %v", p)
+	if p := shelterMatches[0].(map[string]any)["partner"].(map[string]any); num(p, "id") != userID {
+		t.Errorf("у приюта собеседник — пользователь, получили %v", p)
 	}
 
+	// 5. Переписка.
+	if code, msg, _ := user.do("POST", "/messages", map[string]any{"match_id": matchID, "text": "Здравствуйте! Рич ещё ищет дом?"}); code != http.StatusCreated || num(msg, "receiver_id") != shelterID {
+		t.Fatalf("сообщение пользователя: %d %v", code, msg)
+	}
+	if code, msg, _ := shelter.do("POST", "/messages", map[string]any{"match_id": matchID, "text": "Да! Приезжайте знакомиться."}); code != http.StatusCreated || num(msg, "receiver_id") != userID {
+		t.Fatalf("ответ приюта: %d %v", code, msg)
+	}
+
+	_, _, history := user.do("GET", fmt.Sprintf("/matches/%d/messages", matchID), nil)
+	if len(history) != 2 || history[1].(map[string]any)["text"] != "Да! Приезжайте знакомиться." {
+		t.Fatalf("история сообщений: %v", history)
+	}
+
+	_, _, userMatches = user.do("GET", "/matches", nil)
+	if last := userMatches[0].(map[string]any)["last_message"]; last == nil {
+		t.Error("в списке диалогов должно быть последнее сообщение")
+	}
 }
 
 func TestErrorScenarios(t *testing.T) {
@@ -244,7 +261,7 @@ func TestErrorScenarios(t *testing.T) {
 
 	t.Run("питомец: валидация, чужие права, повторный свайп", func(t *testing.T) {
 		owner := newClient(t, h)
-		owner.register("owner@test.ru", "Владелец", "user")
+		owner.register("owner@test.ru", "Владелец", "shelter")
 
 		if code, _, _ := owner.do("POST", "/pets", map[string]any{"name": "", "type": "dog"}); code != 400 {
 			t.Errorf("пустая кличка: %d", code)
@@ -286,6 +303,30 @@ func TestErrorScenarios(t *testing.T) {
 		}
 	})
 
+	t.Run("чат: посторонний не читает и не пишет", func(t *testing.T) {
+		a, b, stranger := newClient(t, h), newClient(t, h), newClient(t, h)
+		a.register("a@chat.ru", "A", "shelter")
+		b.register("b@chat.ru", "B", "user")
+		stranger.register("c@chat.ru", "C", "user")
+
+		_, pet, _ := a.do("POST", "/pets", map[string]any{"name": "Муся", "type": "cat"})
+		_, res, _ := b.do("POST", "/swipes", map[string]any{"pet_id": num(pet, "id"), "is_like": true})
+		matchID := num(res, "match_id")
+
+		if code, _, _ := stranger.do("GET", fmt.Sprintf("/matches/%d/messages", matchID), nil); code != 403 {
+			t.Errorf("чтение чужого чата: %d", code)
+		}
+		if code, _, _ := stranger.do("POST", "/messages", map[string]any{"match_id": matchID, "text": "привет"}); code != 403 {
+			t.Errorf("запись в чужой чат: %d", code)
+		}
+		if code, _, _ := b.do("POST", "/messages", map[string]any{"match_id": matchID, "text": "   "}); code != 400 {
+			t.Errorf("пустое сообщение: %d", code)
+		}
+		if code, _, _ := b.do("GET", "/matches/9999/messages", nil); code != 404 {
+			t.Errorf("нет диалога: %d", code)
+		}
+	})
+
 	t.Run("публичный профиль не содержит email", func(t *testing.T) {
 		u := newClient(t, h)
 		id := u.register("secret@mail.ru", "Скрытный", "user")
@@ -317,7 +358,7 @@ func TestErrorScenarios(t *testing.T) {
 func TestStrictModeFlow(t *testing.T) {
 	h := newServer(t)
 	owner, user := newClient(t, h), newClient(t, h)
-	ownerID := owner.register("o@strict.ru", "Приют", "user")
+	ownerID := owner.register("o@strict.ru", "Приют", "shelter")
 	_ = ownerID
 	userID := user.register("u@strict.ru", "Пётр", "user")
 

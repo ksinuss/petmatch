@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 )
 
 type fakeAuthRepo struct {

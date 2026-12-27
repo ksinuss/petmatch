@@ -1,525 +1,3063 @@
 openapi: 3.0.3
 info:
   title: PetMatch API
-  version: 1.0.0
-  description: |
-    REST API сервиса знакомства людей с питомцами из приютов: регистрация, анкеты питомцев,
-    лента со свайпами и мэтчи.
+  version: 5.1.0
+  description: 'PetMatch помогает знакомиться с питомцами приютов и частных владельцев. Основная лента получает по одной анкете
+    через `GET /recommendations/next`.
+
 
     **Авторизация.** После `POST /auth/register` или `POST /auth/login` вернётся `token`.
-    Передавайте его в заголовке `Authorization: Bearer <token>`. Токен живёт `TOKEN_TTL_HOURS` часов.
 
-    **Ошибки.** Все ошибки имеют единый формат `{"error": "<сообщение>", "code": "<код>"}`:
-    `invalid_input` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404),
+    Передавайте его в заголовке `Authorization: Bearer <token>`. Токен живёт `TOKEN_TTL_HOURS` часов. Передавайте один JSON-объект на запрос. Лимит тела составляет 1 МиБ, для /ai/chat 128 КиБ. Для фотографий действует отдельный лимит.
+
+
+    **Ошибки.** Прикладные маршруты возвращают объект `{"error": "<сообщение>", "code": "<код>"}`. Возможны коды
+
+    `invalid_input` или `demo_only` (400), `unauthorized` (401), `forbidden` (403), `not_found` (404),
+
     `conflict` (409), `internal` (500).
-servers:
-  - url: /
-    description: Текущий хост (напрямую :8080 или через веб-прокси /api)
-tags:
-  - name: Служебные
-  - name: Авторизация
-  - name: Профиль
-  - name: Питомцы
-  - name: Свайпы и мэтчи
-  - name: Предпочтения
 
+    '
+servers:
+- url: ./
+  description: Относительно файла спецификации · /api/ через веб-интерфейс или корень прямого API
+- url: http://127.0.0.1:18080
+  description: Локальный API при стандартном API_PORT
+- url: http://localhost:3000/api
+  description: Через nginx при стандартном WEB_PORT
+tags:
+- name: Помощник
+  description: Подбор питомцев, сравнение анкет и история диалога.
+- name: Служебные
+- name: Авторизация
+- name: Профиль
+- name: Питомцы
+- name: Свайпы и мэтчи
+- name: Чат
+- name: Предпочтения
+- name: Персональная лента
+  description: Подбор в обычной ленте, личная история и отложенные анкеты.
 paths:
   /health:
     get:
-      tags: [Служебные]
+      tags:
+      - Служебные
       summary: Проверка работоспособности
       responses:
-        "200":
+        '200':
           description: Сервис и база данных доступны
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  status: { type: string, example: ok }
-                  demo: { type: boolean, description: Включены ли демо-данные (SEED_DEMO) }
-        "503":
+                  status:
+                    type: string
+                    example: ok
+                  demo:
+                    type: boolean
+                    description: Включены ли демо-данные (SEED_DEMO)
+                  version:
+                    type: string
+                    example: '5.1'
+                  demo_owners:
+                    type: array
+                    items:
+                      type: string
+                    description: Только в деморежиме. Позиция в массиве задаёт номер владельца в POST /auth/demo.
+                required:
+                - status
+                - version
+                - demo
+        '503':
           description: База данных недоступна
-
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - status
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - db_unavailable
   /auth/register:
     post:
-      tags: [Авторизация]
+      tags:
+      - Авторизация
       summary: Регистрация
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/RegisterInput" }
+            schema:
+              $ref: '#/components/schemas/RegisterInput'
       responses:
-        "201":
+        '201':
           description: Аккаунт создан, токен выдан
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AuthResponse" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "409":
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
           description: Email уже зарегистрирован
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /auth/login:
     post:
-      tags: [Авторизация]
+      tags:
+      - Авторизация
       summary: Вход
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/LoginInput" }
+            schema:
+              $ref: '#/components/schemas/LoginInput'
       responses:
-        "200":
+        '200':
           description: Успешный вход
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AuthResponse" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401":
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
           description: Неверный email или пароль
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /me:
     get:
-      tags: [Профиль]
+      tags:
+      - Профиль
       summary: Мой профиль
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       responses:
-        "200":
+        '200':
           description: Профиль текущего пользователя
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Account" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
+              schema:
+                $ref: '#/components/schemas/Account'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
     put:
-      tags: [Профиль]
+      tags:
+      - Профиль
       summary: Обновить профиль
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/UpdateMeInput" }
+            schema:
+              $ref: '#/components/schemas/UpdateMeInput'
       responses:
-        "200":
+        '200':
           description: Обновлённый профиль
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Account" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /users/{id}:
     get:
-      tags: [Профиль]
+      tags:
+      - Профиль
       summary: Публичный профиль пользователя (без email)
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/Id"
+      - $ref: '#/components/parameters/Id'
       responses:
-        "200":
+        '200':
           description: Публичный профиль
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/PublicAccount" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
+              schema:
+                $ref: '#/components/schemas/PublicAccount'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /users/{id}/pets:
     get:
-      tags: [Питомцы]
+      tags:
+      - Питомцы
       summary: Питомцы конкретного пользователя
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/Id"
+      - $ref: '#/components/parameters/Id'
       responses:
-        "200":
+        '200':
           description: Список питомцев
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: "#/components/schemas/Pet" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
+                items:
+                  $ref: '#/components/schemas/Pet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /pets:
     post:
-      tags: [Питомцы]
+      tags:
+      - Питомцы
       summary: Создать анкету питомца
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/CreatePetInput" }
+            schema:
+              $ref: '#/components/schemas/CreatePetInput'
       responses:
-        "201":
+        '201':
           description: Питомец создан
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Pet" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
+              schema:
+                $ref: '#/components/schemas/Pet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /pets/feed:
     get:
-      tags: [Питомцы]
-      summary: Лента для свайпов
-      description: |
-        До 10 питомцев, которых пользователь ещё не оценивал. Свои анкеты в ленту не попадают.
-        Питомцы, подходящие под сохранённые предпочтения, показываются первыми.
-      security: [{ bearerAuth: [] }]
+      tags:
+      - Питомцы
+      summary: Совместимая с прежними клиентами лента
+      description: Базовая сортировка по /preferences с исключением своих, оценённых и уже запрошенных анкет. Для персонального
+        подбора и исключения избранного используйте GET /recommendations/next.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 50
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
       responses:
-        "200":
+        '200':
           description: Список карточек (может быть пустым)
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: "#/components/schemas/Pet" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
-  /pets/{id}:
-    get:
-      tags: [Питомцы]
-      summary: Карточка питомца
-      security: [{ bearerAuth: [] }]
-      parameters:
-        - $ref: "#/components/parameters/Id"
-      responses:
-        "200":
-          description: Питомец
+                items:
+                  $ref: '#/components/schemas/Pet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Pet" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /pets/{id}:
+    get:
+      tags:
+      - Питомцы
+      summary: Карточка питомца
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Анкета с состоянием для текущего пользователя
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PetForViewer'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, no-store
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      tags:
+      - Питомцы
+      summary: Редактировать свою анкету питомца
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePetInput'
+      responses:
+        '200':
+          description: Обновлённая анкета
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Редактировать может только владелец
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /pets/{id}/photos:
     post:
-      tags: [Питомцы]
+      tags:
+      - Питомцы
       summary: Загрузить фото питомца
       description: Только владелец. JPEG, PNG или WebP до 5 МБ; тип определяется по содержимому файла.
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       parameters:
-        - $ref: "#/components/parameters/Id"
+      - $ref: '#/components/parameters/Id'
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
               type: object
-              required: [photo]
+              required:
+              - photo
               properties:
-                photo: { type: string, format: binary }
+                photo:
+                  type: string
+                  format: binary
       responses:
-        "201":
+        '201':
           description: Фото сохранено
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  url: { type: string, example: /uploads/3f9c1a.jpg }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403":
+                  url:
+                    type: string
+                    example: /uploads/3f9c1a.jpg
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
           description: Питомец принадлежит другому пользователю
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "404": { $ref: "#/components/responses/NotFound" }
-
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /my-pets:
     get:
-      tags: [Питомцы]
+      tags:
+      - Питомцы
       summary: Мои питомцы
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       responses:
-        "200":
+        '200':
           description: Список питомцев текущего пользователя
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: "#/components/schemas/Pet" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
+                items:
+                  $ref: '#/components/schemas/Pet'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /swipes:
     post:
-      tags: [Свайпы и мэтчи]
+      tags:
+      - Свайпы и мэтчи
       summary: Лайк или дизлайк питомца
-      description: |
-        Для питомца в режиме `open` лайк сразу создаёт мэтч. В режиме `strict` мэтч появляется,
-        когда владелец тоже лайкнул пользователя (`/owner-swipes`).
-      security: [{ bearerAuth: [] }]
+      description: Лайк создаёт заявку. В режиме open чат доступен сразу, в strict потребуется одобрение владельца. Пропуск
+        (is_like=false) скрывает карточку. Для пояснения последнего доступного пропуска или его отмены используйте POST /recommendations/event.
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/SwipeInput" }
+            schema:
+              $ref: '#/components/schemas/SwipeInput'
       responses:
-        "200":
+        '200':
           description: Результат свайпа
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/SwipeResult" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403":
+              schema:
+                $ref: '#/components/schemas/SwipeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
           description: Нельзя оценивать собственного питомца
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409":
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
           description: Питомец уже оценён этим пользователем
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /owner-swipes:
     post:
-      tags: [Свайпы и мэтчи]
+      tags:
+      - Свайпы и мэтчи
       summary: Владелец отвечает на лайк пользователя (режим strict)
-      security: [{ bearerAuth: [] }]
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/OwnerSwipeInput" }
+            schema:
+              $ref: '#/components/schemas/OwnerSwipeInput'
       responses:
-        "200":
+        '200':
           description: Результат
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/SwipeResult" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403":
+              schema:
+                $ref: '#/components/schemas/SwipeResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
           description: Питомец принадлежит другому пользователю
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409":
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
           description: Ответ уже был
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
   /matches:
     get:
-      tags: [Свайпы и мэтчи]
-      summary: Мои мэтчи
-      description: Мэтчи, где пользователь лайкнул питомца или сам является его владельцем. Сверху — самые свежие.
-      security: [{ bearerAuth: [] }]
+      tags:
+      - Свайпы и мэтчи
+      summary: Мои диалоги
+      description: Мэтчи, где пользователь лайкнул питомца или сам является его владельцем. Сверху — самые свежие по переписке.
+      security:
+      - bearerAuth: []
       responses:
-        "200":
-          description: Список мэтчей
+        '200':
+          description: Список диалогов
           content:
             application/json:
               schema:
                 type: array
-                items: { $ref: "#/components/schemas/Match" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
-  /preferences:
-    get:
-      tags: [Предпочтения]
-      summary: Мои предпочтения для ленты
-      security: [{ bearerAuth: [] }]
-      responses:
-        "200":
-          description: Предпочтения (пустые значения, если не задавались)
+                items:
+                  $ref: '#/components/schemas/Match'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Preferences" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
+              schema:
+                $ref: '#/components/schemas/Error'
+  /matches/{id}/messages:
+    get:
+      tags:
+      - Чат
+      summary: История сообщений диалога
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Сообщения по возрастанию времени
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Message'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Пользователь не участник диалога
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /messages:
     post:
-      tags: [Предпочтения]
-      summary: Сохранить предпочтения
-      security: [{ bearerAuth: [] }]
+      tags:
+      - Чат
+      summary: Отправить сообщение
+      description: Получатель определяется сервером — это второй участник мэтча.
+      security:
+      - bearerAuth: []
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/Preferences" }
+            schema:
+              $ref: '#/components/schemas/SendMessageInput'
       responses:
-        "200":
+        '201':
+          description: Сообщение сохранено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Пользователь не участник диалога
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /preferences:
+    get:
+      tags:
+      - Предпочтения
+      summary: Мои предпочтения для ленты
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Предпочтения (пустые значения, если не задавались)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Предпочтения
+      summary: Сохранить предпочтения
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+      responses:
+        '200':
           description: Сохранено
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Preferences" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-
+              schema:
+                $ref: '#/components/schemas/Preferences'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /ai/session:
+    get:
+      tags: [Помощник]
+      summary: Получить собственный диалог и его текущую версию
+      description: >
+        Возвращает до 12 последних реплик пользователя вместе с ответами помощника.
+        Сервер обновляет доступные анкеты, избранное и заявки по данным базы.
+        Для первого запроса поле revision равно нулю.
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/DialogueRevision'
+      responses:
+        '200':
+          description: Текущее состояние диалога
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantSession'
+              example:
+                revision: 0
+                turns: []
+                saved_ids: []
+                applied_ids: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/DialogueConflict'
+        '500':
+          $ref: '#/components/responses/DialogueError'
+    delete:
+      tags: [Помощник]
+      summary: Очистить историю и условия диалога
+      description: >
+        Профиль, лента, избранное и заявки сохраняются. Чтобы не удалить более новый диалог,
+        передавайте revision из последнего ответа сервера. Без этого параметра очищается текущий диалог.
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/DialogueRevision'
+      responses:
+        '200':
+          description: Новая версия и пустые массивы. Актуальные ID избранного и заявок возвращает GET /ai/session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantSession'
+              example:
+                revision: 2
+                turns: []
+                saved_ids: []
+                applied_ids: []
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/DialogueConflict'
+        '500':
+          $ref: '#/components/responses/DialogueError'
+  /ai/chat:
+    post:
+      tags: [Помощник]
+      summary: Отправить сообщение помощнику
+      description: >
+        Сначала получите revision через GET /ai/session. Передайте её и новое сообщение пользователя.
+        Сервер загрузит собственный контекст, обработает последнюю реплику и увеличит revision на единицу.
+        При конфликте обновите диалог. Для совместимости с версией 4.0 запрос без revision обрабатывается
+        по присланным сообщениям и не меняет историю на сервере. Размер тела ограничен 128 КиБ.
+        Выбор питомца в чате не создаёт заявку. После явного подтверждения клиент отдельно вызывает POST /adoption-requests.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantRequest'
+            example:
+              revision: 0
+              messages:
+              - role: user
+                content: Ищу собаку в Москве, желательно спокойную. Дома живёт кот.
+      responses:
+        '200':
+          description: Ответ с доступными анкетами, объяснениями и журналом инструментов
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantResult'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/DialogueConflict'
+        '500':
+          $ref: '#/components/responses/DialogueError'
+  /me/avatar:
+    post:
+      summary: Загрузить аватар своего аккаунта
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - photo
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Аватар загружен, возвращается avatar_url
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  avatar_url:
+                    type: string
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /users/{id}/photos:
+    get:
+      summary: Фотогалерея пользователя или приюта
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Массив фотографий с ID и URL
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GalleryPhoto'
+        '404':
+          description: Профиль не найден
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me/photos:
+    post:
+      summary: Загрузить фото в галерею своего приюта (до 8)
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - photo
+              properties:
+                photo:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: Фото добавлено
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalleryPhoto'
+        '400':
+          description: Некорректный файл или достигнут лимит
+        '403':
+          description: Недоступно данной роли
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me/photos/{id}:
+    delete:
+      summary: Удалить фото из своей галереи
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Фото удалено из галереи
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+        '404':
+          description: Фото не найдено или не принадлежит аккаунту
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /me/details:
+    get:
+      summary: Дополнительные личные настройки профиля
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Поля профиля
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Профиль
+    put:
+      summary: Сохранить дополнительные поля профиля
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileDetails'
+      responses:
+        '200':
+          description: Профиль сохранён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileDetails'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+      tags:
+      - Профиль
+      description: Обновляет только переданные поля. Запись preferred_type или preferred_age, в том числе пустого значения,
+        сбрасывает соответствующую старую настройку /preferences.
+  /pets/{id}/mode:
+    put:
+      summary: Режим новых заявок на своего питомца
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                adoption_mode:
+                  type: string
+                  enum:
+                  - open
+                  - strict
+      responses:
+        '200':
+          description: Режим сохранён
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: integer
+                  adoption_mode:
+                    type: string
+        '404':
+          description: Анкета не найдена или не принадлежит пользователю
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /recommendations:
+    get:
+      tags:
+      - Персональная лента
+      summary: Получить страницу персонального рейтинга
+      description: Выполняет ранжирование до разбивки на страницы. Учитывает профиль, давность действий и при достаточном
+        числе совпадений общие симпатии. Исключает свои, недоступные, уже оценённые, запрошенные и отложенные анкеты. Запрос
+        не регистрирует показы. Для получения одной анкеты с фильтрами используйте /recommendations/next.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 100
+      - in: query
+        name: offset
+        schema:
+          type: integer
+          minimum: 0
+          maximum: 100000
+          default: 0
+      responses:
+        '200':
+          description: Ранжированные анкеты; пустой список допустим
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /adoption-requests:
+    get:
+      tags:
+      - Питомцы
+      summary: Заявки текущего пользователя и его питомцев
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Список заявок
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AdoptionRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags:
+      - Питомцы
+      summary: Отправить заявку на знакомство
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - pet_id
+              properties:
+                pet_id:
+                  type: integer
+                note:
+                  type: string
+                  maxLength: 1000
+      responses:
+        '201':
+          description: Заявка создана или уже существует; match_id равен 0 до открытия чата
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdoptionRequest'
+        '404':
+          description: Заявка или питомец недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Переход или действие недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /adoption-requests/{id}/chat:
+    post:
+      tags:
+      - Питомцы
+      summary: Открыть или получить существующий чат непосредственно из заявки
+      description: Доступно обеим сторонам обычной заявки, а для защищённой — только после подтверждения. Повторный вызов
+        не создаёт дубликат.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Заявка с match_id и chat_available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdoptionRequest'
+        '404':
+          description: Заявка или питомец недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Переход или действие недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /adoption-requests/{id}/status:
+    put:
+      tags:
+      - Питомцы
+      summary: Обновить статус заявки (только владелец питомца)
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - status
+              properties:
+                status:
+                  type: string
+                  enum:
+                  - review
+                  - approved
+                  - meeting
+                  - adopted
+                  - declined
+      responses:
+        '200':
+          description: Статус обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdoptionRequest'
+        '404':
+          description: Заявка или питомец недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '409':
+          description: Переход или действие недоступны
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /shelter/analytics:
+    get:
+      tags:
+      - Служебные
+      summary: Сводные метрики приюта
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Количество анкет, заявок, мэтчей и пристройств
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Analytics'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /auth/demo:
+    post:
+      tags:
+      - Авторизация
+      summary: Вход в общий демонстрационный аккаунт при SEED_DEMO=true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - role
+              properties:
+                role:
+                  type: string
+                  enum:
+                  - user
+                  - shelter
+                owner:
+                  type: integer
+                  minimum: 0
+                  default: 0
+                  description: Для роли shelter используйте индекс в demo_owners из GET /health, начиная с нуля. Для user
+                    поле игнорируется.
+      responses:
+        '200':
+          description: Сессия демороли
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '403':
+          description: Роль недоступна
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Деморежим выключен или аккаунта нет
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /recommendations/next:
+    get:
+      tags:
+      - Персональная лента
+      summary: Следующая анкета в основной ленте
+      description: Все активные фильтры применяются одновременно до выбора первой анкеты. Пропустите ненужные параметры. Учитываются
+        строгий выбор вида и явно указанная несовместимость с детьми, кошками или собаками в семье. Запрос не меняет историю.
+        После фактического показа отправьте impression.
+      security:
+      - bearerAuth: []
+      parameters:
+      - in: query
+        name: type
+        schema:
+          type: string
+          enum:
+          - dog
+          - cat
+          - rabbit
+          - guinea_pig
+          - hamster
+          - rat
+          - mouse
+          - chinchilla
+          - degu
+          - ferret
+          - hedgehog
+          - bird
+          - fish
+          - turtle
+          - reptile
+          - amphibian
+          - invertebrate
+          - mini_pig
+          - other
+        description: Категория животного
+      - in: query
+        name: city
+        schema:
+          type: string
+        description: Город целиком, без учёта регистра и различия е/ё
+      - in: query
+        name: breed
+        schema:
+          type: string
+        description: Порода целиком с той же нормализацией, что и город
+      - in: query
+        name: query
+        schema:
+          type: string
+          maxLength: 200
+        description: Каждое слово должно встречаться в имени, породе, виде, городе, имени владельца или описании.
+      - in: query
+        name: mode
+        schema:
+          type: string
+          enum:
+          - open
+          - strict
+        description: Режим открытия чата
+      - in: query
+        name: sex
+        schema:
+          type: string
+          enum:
+          - male
+          - female
+          - unknown
+        description: Пол
+      - in: query
+        name: size
+        schema:
+          type: string
+          enum:
+          - small
+          - medium
+          - large
+          - unknown
+        description: Размер
+      - in: query
+        name: activity
+        schema:
+          type: string
+          enum:
+          - low
+          - medium
+          - high
+          - unknown
+        description: Активность
+      - in: query
+        name: age
+        schema:
+          type: string
+          enum:
+          - baby
+          - young
+          - adult
+          - mature
+          - senior
+          - unknown
+        description: Возраст в месяцах. baby 1–5, young 6–11, adult 12–47, mature 48–95, senior от 96, unknown при отсутствии
+          возраста.
+      - in: query
+        name: vaccinated
+        schema:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - unknown
+        description: Прививки
+      - in: query
+        name: sterilized
+        schema:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - unknown
+        description: Стерилизация
+      - in: query
+        name: children
+        schema:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - unknown
+        description: Совместимость с детьми
+      - in: query
+        name: cats
+        schema:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - unknown
+        description: Совместимость с кошками
+      - in: query
+        name: dogs
+        schema:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - unknown
+        description: Совместимость с собаками
+      - in: query
+        name: restore
+        schema:
+          type: integer
+          minimum: 1
+        description: ID для показа после отмены пропуска. Если анкета не проходит ограничения, вернётся обычный результат.
+      responses:
+        '200':
+          description: Не более одной анкеты, её объяснение, личная сводка и варианты фильтров
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CardPage'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, no-store
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Состояние анкеты или последнего пропуска изменилось. Обновите ленту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /recommendations/event:
+    post:
+      tags:
+      - Персональная лента
+      summary: Записать действие или сбросить персональную историю
+      description: impression фиксирует фактический показ. Повторный подряд показ той же карточки в течение 30 секунд учитывается
+        один раз. view обновляет время просмотра профиля. reason и undo работают только с последним доступным пропуском (last_skip).
+        reset удаляет пропуски, показы и просмотры, выключает прежние сигналы лайков и избранного. Сами заявки, переписка,
+        избранное и настройки профиля сохраняются. Лайки и пропуски отправляются через /swipes.
+      security:
+      - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActivityInput'
+            examples:
+              Показ:
+                value:
+                  kind: impression
+                  pet_id: 8
+              Открытие анкеты:
+                value:
+                  kind: view
+                  pet_id: 8
+              Причина пропуска:
+                value:
+                  kind: reason
+                  pet_id: 8
+                  reason: distance
+              Отмена пропуска:
+                value:
+                  kind: undo
+                  pet_id: 8
+              Сброс истории подбора:
+                value:
+                  kind: reset
+      responses:
+        '200':
+          description: При undo возвращается восстановленная анкета. Для других действий возвращается объект с ok=true.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: '#/components/schemas/ActivityOK'
+                - $ref: '#/components/schemas/Pet'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Это ваша собственная анкета
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Состояние анкеты или последнего пропуска изменилось. Обновите ленту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /favorites:
+    get:
+      tags:
+      - Персональная лента
+      summary: Личное избранное
+      description: Сохранённые анкеты от новых к старым, включая текущий статус своей заявки.
+      security:
+      - bearerAuth: []
+      responses:
+        '200':
+          description: Список избранного или пустой массив
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Bookmark'
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                example: private, no-store
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /favorites/{id}:
+    put:
+      tags:
+      - Персональная лента
+      summary: Отложить анкету
+      description: Добавляет доступную чужую анкету без свайпа и заявки в личное избранное, скрывая её из персональной ленты.
+        Повторное сохранение не создаёт дубликат.
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Анкета в избранном
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityOK'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          description: Это ваша собственная анкета
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Состояние анкеты или последнего пропуска изменилось. Обновите ленту.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      tags:
+      - Персональная лента
+      summary: Убрать анкету из избранного
+      description: Удаляет только свою закладку. Подходящая анкета может снова появиться в ленте. Заявка и переписка сохраняются.
+      security:
+      - bearerAuth: []
+      parameters:
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Закладки больше нет
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityOK'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
   parameters:
+    DialogueRevision:
+      name: revision
+      in: query
+      required: false
+      description: Ожидаемая версия диалога. Если версия изменилась, сервер возвращает HTTP 409.
+      schema:
+        type: integer
+        format: int64
+        minimum: 0
     Id:
       name: id
       in: path
       required: true
-      schema: { type: integer, minimum: 1 }
+      schema:
+        type: integer
+        minimum: 1
   responses:
+    DialogueConflict:
+      description: Диалог изменился. Получите актуальную версию через GET /ai/session.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Диалог изменился в другой вкладке. Обновите чат.
+            code: conflict
+    DialogueError:
+      description: Ошибка при чтении каталога или сохранении диалога
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
     BadRequest:
       description: Некорректные данные запроса
       content:
         application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          example: { error: Укажите кличку питомца, code: invalid_input }
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Укажите кличку питомца
+            code: invalid_input
     Unauthorized:
       description: Нет токена, он недействителен или истёк
       content:
         application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          example: { error: Требуется авторизация, code: unauthorized }
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Требуется авторизация
+            code: unauthorized
     NotFound:
       description: Объект не найден
       content:
         application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          example: { error: Питомец не найден, code: not_found }
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: Питомец не найден
+            code: not_found
   schemas:
+    AssistantRequest:
+      type: object
+      required: [messages]
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Версия последнего сохранённого ответа. Без этого поля история на сервере не меняется.
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 12
+          description: Последнее сообщение обязательно должно иметь роль user.
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+                minLength: 1
+                maxLength: 2500
+                pattern: '\S'
+              pet_ids:
+                description: Только для сообщений assistant в истории клиента. Сервер сверяет ID с каталогом.
+                type: array
+                maxItems: 4
+                items: {type: integer, minimum: 1}
+    AssistantSession:
+      type: object
+      required: [revision, turns, saved_ids, applied_ids]
+      properties:
+        revision: {type: integer, format: int64, minimum: 0}
+        saved_ids:
+          $ref: '#/components/schemas/AssistantPetIds'
+        applied_ids:
+          $ref: '#/components/schemas/AssistantPetIds'
+        turns:
+          type: array
+          maxItems: 12
+          items:
+            type: object
+            required: [text, result]
+            properties:
+              text: {type: string}
+              result:
+                $ref: '#/components/schemas/AssistantResult'
+    AssistantPetIds:
+      type: array
+      items: {type: integer, minimum: 1}
+    AssistantNotes:
+      type: object
+      description: Пояснения по питомцам. Каждый ключ соответствует ID анкеты.
+      additionalProperties:
+        type: array
+        nullable: true
+        items: {type: string}
+    AssistantSearch:
+      type: object
+      required: [filters]
+      properties:
+        filters:
+          type: object
+          description: Обязательные условия по анкете питомца
+          properties:
+            type: {type: string}
+            city: {type: string}
+            sex: {type: string, enum: [male, female]}
+            breed: {type: string}
+            name: {type: string}
+            min_age_months: {type: integer, minimum: 0, maximum: 1800}
+            max_age_months: {type: integer, minimum: 0, maximum: 1800}
+            size: {type: string, enum: [small, medium, large]}
+            activity: {type: string, enum: [low, medium, high]}
+            vaccinated: {type: string, enum: ['yes', 'no']}
+            sterilized: {type: string, enum: ['yes', 'no']}
+            children: {type: boolean}
+            cats: {type: boolean}
+            dogs: {type: boolean}
+        lifestyle:
+          type: object
+          description: Условия жизни, которые пользователь указал в диалоге
+          properties:
+            housing: {type: string, enum: [apartment, house]}
+            activity: {type: string, enum: [low, medium, high]}
+            experience: {type: string, enum: [beginner, experienced]}
+            alone_hours: {type: integer, minimum: 0, maximum: 24}
+            walk_minutes: {type: integer, minimum: 0, maximum: 1440}
+            children: {type: boolean}
+            cats: {type: boolean}
+            dogs: {type: boolean}
+    AssistantResult:
+      type: object
+      required: [revision, answer, pets, provider, mode, compatibility, tools, total_matches]
+      properties:
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+          description: Версия после записи ответа. Для запросов без сохранения равна нулю.
+        answer:
+          type: string
+        intent:
+          type: string
+          enum: [find_pet, recommend_pet, get_details, compare_pets, refine_search, show_more, negative_feedback, favorites, get_shelter, prepare_request, explain_recommendation, reset_search, care_advice, clarify]
+        constraints:
+          type: object
+          description: Условия текущего поиска с подписями для интерфейса
+          additionalProperties: {type: string}
+          example:
+            type: Собака
+            city: Москва
+            activity: Желательно · Спокойный характер
+        suggestions:
+          type: array
+          items: {type: string}
+        reasons:
+          $ref: '#/components/schemas/AssistantNotes'
+        warnings:
+          $ref: '#/components/schemas/AssistantNotes'
+        sources:
+          type: array
+          items:
+            type: object
+            required: [title, url]
+            properties:
+              title: {type: string}
+              url: {type: string}
+        saved_ids:
+          $ref: '#/components/schemas/AssistantPetIds'
+        applied_ids:
+          $ref: '#/components/schemas/AssistantPetIds'
+        pets:
+          type: array
+          items:
+            $ref: '#/components/schemas/Pet'
+        provider:
+          type: string
+          enum: [catalog, ollama, openrouter]
+        mode:
+          type: string
+          enum: [agent, partial, fallback, local]
+        engine: {type: string}
+        model: {type: string}
+        diagnostic: {type: string}
+        intent_model: {type: string}
+        semantic_model: {type: string}
+        question_gain:
+          type: number
+          description: Оценка информативности следующего вопроса
+        total_matches:
+          type: integer
+          minimum: 0
+        confirmation_pet_id:
+          type: integer
+          minimum: 1
+          description: Питомец, для которого можно подтвердить отправку заявки
+        comparison: {type: boolean}
+        applied:
+          $ref: '#/components/schemas/AssistantSearch'
+        shelters:
+          type: array
+          items:
+            type: object
+            required: [id, name, role]
+            properties:
+              id: {type: integer, minimum: 1}
+              name: {type: string}
+              role: {type: string}
+              location: {type: string}
+              bio: {type: string}
+              details:
+                type: object
+                additionalProperties: {type: string}
+        tools:
+          type: array
+          items:
+            type: object
+            required: [name, status]
+            properties:
+              name: {type: string}
+              status: {type: string, enum: [ok, error]}
+              count: {type: integer, minimum: 0}
+        compatibility:
+          type: array
+          items:
+            $ref: '#/components/schemas/Compatibility'
     Error:
       type: object
-      required: [error, code]
+      required:
+      - error
+      - code
       properties:
-        error: { type: string }
+        error:
+          type: string
         code:
           type: string
-          enum: [invalid_input, unauthorized, forbidden, not_found, conflict, internal]
+          enum:
+          - invalid_input
+          - demo_only
+          - unauthorized
+          - forbidden
+          - not_found
+          - conflict
+          - internal
     RegisterInput:
       type: object
-      required: [email, password, display_name, role]
+      required:
+      - email
+      - password
+      - display_name
+      - role
       properties:
-        email: { type: string, format: email, example: anna@example.com }
-        password: { type: string, minLength: 6, maxLength: 72 }
-        display_name: { type: string, maxLength: 60, example: Анна }
+        email:
+          type: string
+          format: email
+          example: anna@example.com
+        password:
+          type: string
+          minLength: 6
+          maxLength: 72
+          description: От 6 символов до 72 байт в кодировке UTF-8.
+        display_name:
+          type: string
+          maxLength: 60
+          example: Анна
         role:
           type: string
-          enum: [user]
-          description: Сейчас доступна одна роль — user (человек и хозяин питомцев)
+          enum:
+          - user
+          - shelter
+          description: user — ищет питомца; shelter — приют или владелец, отдающий питомца
     LoginInput:
       type: object
-      required: [email, password]
+      required:
+      - email
+      - password
       properties:
-        email: { type: string, format: email }
-        password: { type: string }
+        email:
+          type: string
+          format: email
+        password:
+          type: string
     AuthResponse:
       type: object
       properties:
-        token: { type: string }
-        user_id: { type: integer }
-        user: { $ref: "#/components/schemas/Account" }
+        token:
+          type: string
+        user_id:
+          type: integer
+        user:
+          $ref: '#/components/schemas/Account'
     Account:
       type: object
       properties:
-        id: { type: integer }
-        email: { type: string }
-        role: { type: string, enum: [user, shelter] }
-        display_name: { type: string }
-        bio: { type: string }
-        location: { type: string }
+        id:
+          type: integer
+        email:
+          type: string
+        role:
+          type: string
+          enum:
+          - user
+          - shelter
+        display_name:
+          type: string
+        bio:
+          type: string
+        location:
+          type: string
+        avatar_url:
+          type: string
     PublicAccount:
       type: object
       properties:
-        id: { type: integer }
-        role: { type: string, enum: [user, shelter] }
-        display_name: { type: string }
-        bio: { type: string }
-        location: { type: string }
+        id:
+          type: integer
+        role:
+          type: string
+          enum:
+          - user
+          - shelter
+        display_name:
+          type: string
+        bio:
+          type: string
+        location:
+          type: string
+        avatar_url:
+          type: string
+        details:
+          type: object
+          description: Публичные поля и явно разрешённые сведения об образе жизни. Без email и личных заметок.
+          additionalProperties:
+            type: string
     UpdateMeInput:
       type: object
-      required: [display_name]
+      required:
+      - display_name
       properties:
-        display_name: { type: string, maxLength: 60 }
-        bio: { type: string, maxLength: 500 }
-        location: { type: string, maxLength: 80 }
+        display_name:
+          type: string
+          maxLength: 60
+        bio:
+          type: string
+          maxLength: 500
+        location:
+          type: string
+          maxLength: 80
     CreatePetInput:
       type: object
-      required: [name, type]
+      required:
+      - name
+      - type
       properties:
-        name: { type: string, maxLength: 50, example: Рич }
-        type: { type: string, enum: [dog, cat, other] }
-        breed: { type: string, maxLength: 60 }
-        age: { type: integer, minimum: 0, maximum: 40 }
-        description: { type: string, maxLength: 1000 }
+        name:
+          type: string
+          maxLength: 50
+          example: Рич
+        type:
+          type: string
+          enum:
+          - dog
+          - cat
+          - rabbit
+          - guinea_pig
+          - hamster
+          - rat
+          - mouse
+          - chinchilla
+          - degu
+          - ferret
+          - hedgehog
+          - bird
+          - fish
+          - turtle
+          - reptile
+          - amphibian
+          - invertebrate
+          - mini_pig
+          - other
+        breed:
+          type: string
+          maxLength: 60
+        age:
+          type: integer
+          minimum: 0
+          maximum: 150
+        description:
+          type: string
+          maxLength: 1000
+        details:
+          $ref: '#/components/schemas/PetDetails'
         adoption_mode:
           type: string
-          enum: [open, strict]
+          enum:
+          - open
+          - strict
           default: open
+    PetDetails:
+      type: object
+      properties:
+        sex:
+          type: string
+          enum:
+          - ''
+          - male
+          - female
+        age_months:
+          type: integer
+          minimum: 0
+          maximum: 11
+        size:
+          type: string
+          maxLength: 500
+        weight:
+          type: string
+          maxLength: 500
+        color:
+          type: string
+          maxLength: 500
+        activity:
+          type: string
+          maxLength: 500
+        temperament:
+          type: string
+          maxLength: 500
+        vaccinated:
+          type: string
+          maxLength: 500
+        sterilized:
+          type: string
+          maxLength: 500
+        chipped:
+          type: string
+          maxLength: 500
+        health:
+          type: string
+          maxLength: 500
+        children:
+          type: string
+          maxLength: 500
+        cats:
+          type: string
+          maxLength: 500
+        dogs:
+          type: string
+          maxLength: 500
+        training:
+          type: string
+          maxLength: 500
+        housing:
+          type: string
+          maxLength: 500
+        diet:
+          type: string
+          maxLength: 500
+        history:
+          type: string
+          maxLength: 500
+        location:
+          type: string
+          maxLength: 500
+        requirements:
+          type: string
+          maxLength: 500
+        neutering_date:
+          type: string
+          maxLength: 500
+        coat:
+          type: string
+          maxLength: 500
+        origin:
+          type: string
+          maxLength: 500
+        toilet:
+          type: string
+          maxLength: 500
+        leash:
+          type: string
+          maxLength: 500
+        alone:
+          type: string
+          maxLength: 500
+        strangers:
+          type: string
+          maxLength: 500
+        noise:
+          type: string
+          maxLength: 500
+        grooming:
+          type: string
+          maxLength: 500
+        walks:
+          type: string
+          maxLength: 500
+        play:
+          type: string
+          maxLength: 500
+        medication:
+          type: string
+          maxLength: 500
+        vet_passport:
+          type: string
+          maxLength: 500
+        parasite_treatment:
+          type: string
+          maxLength: 500
+        special_care:
+          type: string
+          maxLength: 500
+        transport:
+          type: string
+          maxLength: 500
+        adoption_fee:
+          type: string
+          maxLength: 500
+        trial_period:
+          type: string
+          maxLength: 500
+        ideal_family:
+          type: string
+          maxLength: 500
+        species:
+          type: string
+          maxLength: 500
+        habitat:
+          type: string
+          maxLength: 500
+        environment:
+          type: string
+          maxLength: 500
+        social_need:
+          type: string
+          maxLength: 500
     Pet:
       type: object
+      required:
+      - id
       properties:
-        id: { type: integer }
-        owner_id: { type: integer }
-        owner_name: { type: string }
-        name: { type: string }
-        type: { type: string, enum: [dog, cat, other] }
-        breed: { type: string }
-        age: { type: integer }
-        description: { type: string }
-        adoption_mode: { type: string, enum: [open, strict] }
-        status: { type: string, example: available }
+        id:
+          type: integer
+        owner_id:
+          type: integer
+        owner_name:
+          type: string
+        owner_avatar:
+          type: string
+        details:
+          $ref: '#/components/schemas/PetDetails'
+        name:
+          type: string
+        type:
+          type: string
+          enum:
+          - dog
+          - cat
+          - rabbit
+          - guinea_pig
+          - hamster
+          - rat
+          - mouse
+          - chinchilla
+          - degu
+          - ferret
+          - hedgehog
+          - bird
+          - fish
+          - turtle
+          - reptile
+          - amphibian
+          - invertebrate
+          - mini_pig
+          - other
+        breed:
+          type: string
+        age:
+          type: integer
+        description:
+          type: string
+        adoption_mode:
+          type: string
+          enum:
+          - open
+          - strict
+        status:
+          type: string
+          example: available
         photos:
           type: array
-          items: { type: string }
+          items:
+            type: string
     SwipeInput:
       type: object
-      required: [pet_id, is_like]
+      required:
+      - pet_id
+      - is_like
       properties:
-        pet_id: { type: integer }
-        is_like: { type: boolean }
+        pet_id:
+          type: integer
+        is_like:
+          type: boolean
     OwnerSwipeInput:
       type: object
-      required: [user_id, pet_id, is_like]
+      required:
+      - user_id
+      - pet_id
+      - is_like
       properties:
-        user_id: { type: integer }
-        pet_id: { type: integer }
-        is_like: { type: boolean }
+        user_id:
+          type: integer
+        pet_id:
+          type: integer
+        is_like:
+          type: boolean
     SwipeResult:
       type: object
       properties:
-        match: { type: boolean }
-        match_id: { type: integer, description: Присутствует, только если match = true }
+        match:
+          type: boolean
+        match_id:
+          type: integer
+          description: 0 до открытия чата
+        request_id:
+          type: integer
+        status:
+          type: string
+        chat_available:
+          type: boolean
     Match:
       type: object
       properties:
-        id: { type: integer }
-        created_at: { type: string, format: date-time }
+        id:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
         pet:
           type: object
           properties:
-            id: { type: integer }
-            name: { type: string }
-            type: { type: string }
-            breed: { type: string }
-            photo: { type: string }
+            id:
+              type: integer
+            name:
+              type: string
+            type:
+              type: string
+            breed:
+              type: string
+            photo:
+              type: string
         partner:
           type: object
-          description: Второй участник мэтча
+          description: Второй участник диалога
           properties:
-            id: { type: integer }
-            display_name: { type: string }
-            role: { type: string }
+            id:
+              type: integer
+            display_name:
+              type: string
+            role:
+              type: string
+        last_message:
+          nullable: true
+          type: object
+          properties:
+            text:
+              type: string
+            sender_id:
+              type: integer
+            created_at:
+              type: string
+              format: date-time
+    SendMessageInput:
+      type: object
+      required:
+      - match_id
+      - text
+      properties:
+        match_id:
+          type: integer
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+    Message:
+      type: object
+      properties:
+        id:
+          type: integer
+        match_id:
+          type: integer
+        sender_id:
+          type: integer
+        receiver_id:
+          type: integer
+        text:
+          type: string
+        created_at:
+          type: string
+          format: date-time
     Preferences:
       type: object
       properties:
-        preferred_type: { type: string, enum: ["", dog, cat, other] }
-        min_age: { type: integer }
-        max_age: { type: integer }
-        preferred_breed: { type: string }
-        preferred_location: { type: string }
+        preferred_type:
+          type: string
+          enum:
+          - ''
+          - dog
+          - cat
+          - rabbit
+          - guinea_pig
+          - hamster
+          - rat
+          - mouse
+          - chinchilla
+          - degu
+          - ferret
+          - hedgehog
+          - bird
+          - fish
+          - turtle
+          - reptile
+          - amphibian
+          - invertebrate
+          - mini_pig
+          - other
+        min_age:
+          type: integer
+        max_age:
+          type: integer
+        preferred_breed:
+          type: string
+        preferred_location:
+          type: string
+    RecommendationPage:
+      type: object
+      required:
+      - items
+      - method
+      - summary
+      - total
+      - limit
+      - offset
+      properties:
+        method:
+          type: string
+          enum:
+          - adaptive-hybrid-v2
+        total:
+          type: integer
+          minimum: 0
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+        offset:
+          type: integer
+          minimum: 0
+          maximum: 100000
+        summary:
+          $ref: '#/components/schemas/RecommendationSummary'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendedPet'
+    Compatibility:
+      type: object
+      required:
+      - pet_id
+      - score
+      - coverage
+      - factors
+      properties:
+        pet_id:
+          type: integer
+          minimum: 1
+        score:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 100
+        coverage:
+          type: integer
+          minimum: 0
+          maximum: 100
+        factors:
+          type: array
+          items:
+            type: object
+            required:
+            - label
+            - status
+            - weight
+            - reason
+            properties:
+              label:
+                type: string
+              status:
+                type: string
+                enum:
+                - match
+                - partial
+                - conflict
+                - unknown
+              weight:
+                type: integer
+                minimum: 0
+              reason:
+                type: string
+    AdoptionRequest:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        pet_id:
+          type: integer
+        owner_id:
+          type: integer
+        status:
+          type: string
+          enum:
+          - new
+          - review
+          - approved
+          - meeting
+          - declined
+          - adopted
+        note:
+          type: string
+        created_at:
+          type: string
+        pet_name:
+          type: string
+        user_name:
+          type: string
+        owner_name:
+          type: string
+        user_avatar:
+          type: string
+        owner_avatar:
+          type: string
+        photo:
+          type: string
+        adoption_mode:
+          type: string
+        match_id:
+          type: integer
+        chat_available:
+          type: boolean
+    GalleryPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+        url:
+          type: string
+    Analytics:
+      type: object
+      properties:
+        pets_total:
+          type: integer
+        pets_available:
+          type: integer
+        requests_total:
+          type: integer
+        adoptions_confirmed:
+          type: integer
+        matches_total:
+          type: integer
+          description: Доступные диалоги, включая чаты без сообщений
+    ProfileDetails:
+      type: object
+      additionalProperties: false
+      properties:
+        age_group:
+          type: string
+          maxLength: 500
+        occupation:
+          type: string
+          maxLength: 500
+        interests:
+          type: string
+          maxLength: 500
+        motivation:
+          type: string
+          maxLength: 500
+        volunteer_experience:
+          type: string
+          maxLength: 500
+        organization_type:
+          type: string
+          maxLength: 500
+        organization_since:
+          type: string
+          maxLength: 500
+        website_description:
+          type: string
+          maxLength: 500
+        team:
+          type: string
+          maxLength: 500
+        public_intro:
+          type: string
+          maxLength: 500
+        service_area:
+          type: string
+          maxLength: 500
+        mission:
+          type: string
+          maxLength: 500
+        animals_helped:
+          type: string
+          maxLength: 500
+        animal_types:
+          type: string
+          maxLength: 500
+        capacity:
+          type: string
+          maxLength: 500
+        public_visiting_hours:
+          type: string
+          maxLength: 500
+        meeting_policy:
+          type: string
+          maxLength: 500
+        public_adoption_process:
+          type: string
+          maxLength: 500
+        public_requirements:
+          type: string
+          maxLength: 500
+        medical_care:
+          type: string
+          maxLength: 500
+        post_adoption_support:
+          type: string
+          maxLength: 500
+        volunteer_program:
+          type: string
+          maxLength: 500
+        ways_to_help:
+          type: string
+          maxLength: 500
+        public_contact:
+          type: string
+          maxLength: 500
+        official_website:
+          type: string
+          maxLength: 500
+        public_address:
+          type: string
+          maxLength: 500
+        housing:
+          type: string
+          maxLength: 500
+        experience:
+          type: string
+          maxLength: 500
+        schedule:
+          type: string
+          maxLength: 500
+        children:
+          type: string
+          maxLength: 500
+        other_pets:
+          type: string
+          maxLength: 500
+        activity:
+          type: string
+          maxLength: 500
+        preferred_type:
+          type: string
+          maxLength: 500
+        preferred_sex:
+          type: string
+          maxLength: 500
+        preferred_age:
+          type: string
+          maxLength: 500
+        about_adoption:
+          type: string
+          maxLength: 500
+        organization:
+          type: string
+          maxLength: 500
+        visiting_hours:
+          type: string
+          maxLength: 500
+        adoption_rules:
+          type: string
+          maxLength: 500
+        preferred_size:
+          type: string
+          maxLength: 500
+        time_alone:
+          type: string
+          maxLength: 500
+        walk_time:
+          type: string
+          maxLength: 500
+        household_agreement:
+          type: string
+          maxLength: 500
+        care_experience:
+          type: string
+          maxLength: 500
+        handling_experience:
+          type: string
+          maxLength: 500
+        adoption_timeline:
+          type: string
+          maxLength: 500
+        home_preparation:
+          type: string
+          maxLength: 500
+        followup:
+          type: string
+          maxLength: 500
+        area_description:
+          type: string
+          maxLength: 500
+        support:
+          type: string
+          maxLength: 500
+        strict_type:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - ''
+          description: При yes и заданном виде в ленту попадут только питомцы выбранного вида. Параметр виден только владельцу
+            профиля.
+        share_lifestyle:
+          type: string
+          enum:
+          - 'yes'
+          - 'no'
+          - ''
+          description: При yes сведения об образе жизни могут появиться в публичной анкете.
+        private_notes:
+          type: string
+          maxLength: 500
+          description: Личные заметки, недоступные другим пользователям.
+      example:
+        preferred_type: Кошка
+        strict_type: 'yes'
+        share_lifestyle: 'no'
+    PetForViewer:
+      allOf:
+      - $ref: '#/components/schemas/Pet'
+      - type: object
+        required:
+        - is_favorite
+        - request_status
+        - skipped
+        properties:
+          is_favorite:
+            type: boolean
+          request_status:
+            type: string
+            enum:
+            - ''
+            - new
+            - review
+            - approved
+            - meeting
+            - declined
+            - adopted
+            description: Текущий статус своей заявки. Пустая строка означает, что заявки нет.
+          skipped:
+            type: boolean
+    Bookmark:
+      allOf:
+      - $ref: '#/components/schemas/Pet'
+      - type: object
+        required:
+        - request_status
+        properties:
+          request_status:
+            type: string
+            enum:
+            - ''
+            - new
+            - review
+            - approved
+            - meeting
+            - declined
+            - adopted
+            description: Текущий статус своей заявки. Пустая строка означает, что заявки нет.
+    Interest:
+      type: object
+      required:
+      - dimension
+      - value
+      - label
+      - percent
+      - likes
+      - skips
+      properties:
+        dimension:
+          type: string
+        value:
+          type: string
+        label:
+          type: string
+        percent:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Сглаженная доля положительных оценок признака. Округление 100 × (likes + 1) / (likes + skips + 2).
+        likes:
+          type: integer
+          minimum: 0
+        skips:
+          type: integer
+          minimum: 0
+    RecommendationSummary:
+      type: object
+      required:
+      - mode
+      - likes
+      - skips
+      - profile_signals
+      - collaborative
+      - message
+      - favorites
+      - views
+      - impressions
+      - interests
+      properties:
+        mode:
+          type: string
+          enum:
+          - discovery
+          - profile
+          - personalized
+          - hybrid
+        likes:
+          type: integer
+          minimum: 0
+        skips:
+          type: integer
+          minimum: 0
+        profile_signals:
+          type: integer
+          minimum: 0
+        collaborative:
+          type: boolean
+        message:
+          type: string
+        favorites:
+          type: integer
+          minimum: 0
+        views:
+          type: integer
+          minimum: 0
+        impressions:
+          type: integer
+          minimum: 0
+        interests:
+          type: array
+          items:
+            $ref: '#/components/schemas/Interest'
+      description: Сводка личных сигналов, доступных для ранжирования. После сброса или при нескольких действиях с одним питомцем
+        счётчики могут отличаться от общего числа заявок и сохранённых анкет.
+    RecommendationExplanation:
+      type: object
+      required:
+      - rank_score
+      - reasons
+      - warnings
+      - exploration
+      - components
+      properties:
+        rank_score:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: Относительный индекс релевантности анкеты от 0 до 100. Разнообразие и недавние показы также влияют
+            на порядок.
+        reasons:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+        compatibility:
+          $ref: '#/components/schemas/Compatibility'
+        exploration:
+          type: boolean
+          description: Анкета выбрана для знакомства с отличающимся вариантом.
+        components:
+          type: object
+          description: Доступные составляющие расчёта. Возможные ключи profile, compatibility, long, recent, community.
+          additionalProperties:
+            type: integer
+    RecommendedPet:
+      allOf:
+      - $ref: '#/components/schemas/Pet'
+      - type: object
+        required:
+        - recommendation
+        properties:
+          recommendation:
+            $ref: '#/components/schemas/RecommendationExplanation'
+    LastSkip:
+      allOf:
+      - $ref: '#/components/schemas/Pet'
+      - type: object
+        required:
+        - reason
+        properties:
+          reason:
+            type: string
+            enum:
+            - ''
+            - distance
+            - type
+            - age
+            - size
+            - activity
+            - breed
+            - care
+            - other
+            description: Причина последнего пропуска. Пустая строка и other означают общий пропуск.
+    CardPage:
+      type: object
+      required:
+      - items
+      - total
+      - method
+      - summary
+      - favorites_count
+      - last_skip
+      - facets
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendedPet'
+          maxItems: 1
+          description: Пустой массив, если подходящих анкет нет.
+        total:
+          type: integer
+          minimum: 0
+          description: Число подходящих анкет с учётом всех фильтров.
+        method:
+          type: string
+          enum:
+          - adaptive-hybrid-v2
+        summary:
+          $ref: '#/components/schemas/RecommendationSummary'
+        favorites_count:
+          type: integer
+          minimum: 0
+          description: Размер личного списка избранного, включая сохранённые до сброса.
+        last_skip:
+          description: Последний доступный пропуск без заявки или null. Фотографии можно получить по GET /pets/{id}.
+          oneOf:
+          - $ref: '#/components/schemas/LastSkip'
+          - type: object
+            nullable: true
+            enum:
+            - null
+        facets:
+          type: object
+          required:
+          - cities
+          - breeds
+          properties:
+            cities:
+              type: array
+              items:
+                type: string
+            breeds:
+              type: array
+              items:
+                type: string
+          description: Варианты для доступных анкет выбранного вида до применения остальных фильтров.
+    ActivityInput:
+      oneOf:
+      - type: object
+        required:
+        - kind
+        - pet_id
+        properties:
+          kind:
+            type: string
+            enum:
+            - impression
+            - view
+            - undo
+          reason:
+            type: string
+            enum:
+            - ''
+          pet_id:
+            type: integer
+            minimum: 1
+      - type: object
+        required:
+        - kind
+        - pet_id
+        properties:
+          kind:
+            type: string
+            enum:
+            - reason
+          pet_id:
+            type: integer
+            minimum: 1
+          reason:
+            type: string
+            enum:
+            - ''
+            - distance
+            - type
+            - age
+            - size
+            - activity
+            - breed
+            - care
+            - other
+            description: Причина последнего пропуска. Пустая строка и other означают общий пропуск.
+      - type: object
+        required:
+        - kind
+        properties:
+          kind:
+            type: string
+            enum:
+            - reset
+          reason:
+            type: string
+            enum:
+            - ''
+    ActivityOK:
+      type: object
+      required:
+      - ok
+      properties:
+        ok:
+          type: boolean
+          enum:
+          - true

@@ -3,10 +3,10 @@ package repository
 import (
 	"database/sql"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 )
 
-// SwipeRepository — свайпы и мэтчи.
+// SwipeRepository — свайпы, мэтчи и список диалогов.
 type SwipeRepository struct {
 	db *sql.DB
 }
@@ -16,7 +16,17 @@ func NewSwipeRepository(db *sql.DB) *SwipeRepository {
 }
 
 func (r *SwipeRepository) CreateSwipe(userID, petID int, isLike bool) error {
-	_, err := r.db.Exec(`INSERT INTO swipes (user_id, pet_id, is_like) VALUES (?, ?, ?)`, userID, petID, isLike)
+	res, err := r.db.Exec(`INSERT INTO swipes (user_id,pet_id,is_like,created_at)
+ SELECT ?,?,?,strftime('%Y-%m-%d %H:%M:%f','now') FROM pets WHERE id=? AND status='available' AND owner_id<>?
+ AND NOT EXISTS(SELECT 1 FROM favorites WHERE user_id=? AND pet_id=?)
+ AND NOT EXISTS(SELECT 1 FROM adoption_requests WHERE user_id=? AND pet_id=?)`, userID, petID, isLike, petID, userID, userID, petID, userID, petID)
+	if err != nil {
+		return err
+	}
+	n, err := res.RowsAffected()
+	if err == nil && n == 0 {
+		return sql.ErrNoRows
+	}
 	return err
 }
 
@@ -69,8 +79,8 @@ func (r *SwipeRepository) GetMatches(userID int) ([]model.MatchView, error) {
 		       COALESCE((SELECT url FROM pet_photos WHERE pet_id = p.id ORDER BY id LIMIT 1), '')
 		FROM matches m
 		JOIN pets p ON p.id = m.pet_id
-		WHERE m.user_id = ? OR p.owner_id = ?
-		ORDER BY m.id DESC`,
+		WHERE (m.user_id = ? OR p.owner_id = ?) AND NOT EXISTS(SELECT 1 FROM adoption_requests ar WHERE ar.user_id=m.user_id AND ar.pet_id=m.pet_id AND (ar.status='declined' OR (ar.mode<>'open' AND ar.status NOT IN ('approved','meeting','adopted'))))
+		ORDER BY COALESCE((SELECT MAX(id) FROM messages WHERE match_id = m.id), 0) DESC, m.id DESC`,
 		userID, userID)
 	if err != nil {
 		return nil, err
@@ -106,11 +116,20 @@ func (r *SwipeRepository) GetMatches(userID int) ([]model.MatchView, error) {
 	for _, ref := range refs {
 		mv := &result[ref.idx]
 		mv.Partner.ID = ref.id
-		if err := r.db.QueryRow(`SELECT display_name, role FROM accounts WHERE id = ?`, ref.id).
-			Scan(&mv.Partner.DisplayName, &mv.Partner.Role); err != nil && err != sql.ErrNoRows {
+		if err := r.db.QueryRow(`SELECT display_name, role, COALESCE((SELECT url FROM account_photos WHERE account_id=accounts.id AND kind='avatar' ORDER BY is_main DESC,id DESC LIMIT 1),'') FROM accounts WHERE id = ?`, ref.id).
+			Scan(&mv.Partner.DisplayName, &mv.Partner.Role, &mv.Partner.AvatarURL); err != nil && err != sql.ErrNoRows {
 			return nil, err
 		}
 
+		var lm model.LastMessage
+		err := r.db.QueryRow(`SELECT text, sender_id, created_at FROM messages WHERE match_id = ? ORDER BY id DESC LIMIT 1`, mv.ID).
+			Scan(&lm.Text, &lm.SenderID, &lm.CreatedAt)
+		if err == nil {
+			lm.CreatedAt = toRFC3339(lm.CreatedAt)
+			mv.LastMessage = &lm
+		} else if err != sql.ErrNoRows {
+			return nil, err
+		}
 	}
 	return result, nil
 }

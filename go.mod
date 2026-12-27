@@ -1,4 +1,4 @@
-module petmatch.local
+module github.com/tkachevamaria/petmatch
 
 go 1.25.1
 

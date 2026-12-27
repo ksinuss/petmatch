@@ -45,6 +45,18 @@ func (s *PhotoService) UploadPetPhoto(ctx context.Context, userID, petID int, fi
 		return "", forbidden("Добавлять фото может только владелец питомца")
 	}
 
+	url, err := SaveImage(ctx, s.storage, file)
+	if err != nil {
+		return "", err
+	}
+	if err := s.repo.AddPetPhoto(petID, url); err != nil {
+		return "", err
+	}
+	return url, nil
+}
+
+// SaveImage validates the contents and size before writing pet or account photos.
+func SaveImage(ctx context.Context, storage PhotoStorage, file io.Reader) (string, error) {
 	data, err := io.ReadAll(io.LimitReader(file, MaxPhotoSize+1))
 	if err != nil {
 		return "", err
@@ -63,12 +75,5 @@ func (s *PhotoService) UploadPetPhoto(ctx context.Context, userID, petID int, fi
 		return "", invalid("Допустимы только изображения JPEG, PNG или WebP")
 	}
 
-	url, err := s.storage.Save(ctx, bytes.NewReader(data), ext, ctype)
-	if err != nil {
-		return "", err
-	}
-	if err := s.repo.AddPetPhoto(petID, url); err != nil {
-		return "", err
-	}
-	return url, nil
+	return storage.Save(ctx, bytes.NewReader(data), ext, ctype)
 }

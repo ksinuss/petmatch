@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"petmatch.local/backend/internal/service"
+	"github.com/tkachevamaria/petmatch/backend/internal/service"
 )
 
 type AccountHandler struct {

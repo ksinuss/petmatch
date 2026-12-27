@@ -1,6 +1,6 @@
 package service
 
-import "petmatch.local/backend/internal/model"
+import "github.com/tkachevamaria/petmatch/backend/internal/model"
 
 type PreferencesRepository interface {
 	SavePreferences(userID int, p model.Preferences) error
@@ -16,8 +16,8 @@ func NewPreferencesService(r PreferencesRepository) *PreferencesService {
 }
 
 func (s *PreferencesService) Set(userID int, p model.Preferences) (model.Preferences, error) {
-	if p.PreferredType != "" && !petTypes[p.PreferredType] {
-		return p, invalid("Тип животного: dog, cat или other")
+	if p.PreferredType != "" && !model.IsPetCategory(p.PreferredType) {
+		return p, invalid("Выберите допустимую категорию питомца")
 	}
 	if p.MinAge < 0 || p.MaxAge < 0 || (p.MaxAge > 0 && p.MinAge > p.MaxAge) {
 		return p, invalid("Некорректный диапазон возраста")

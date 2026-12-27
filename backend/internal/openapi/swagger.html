@@ -4,14 +4,116 @@
   <meta charset="utf-8">
   <title>PetMatch API — документация</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css">
+  <style>
+    body {margin:0;color:#16392f;font:16px/1.5 system-ui,sans-serif}
+    header, #catalog {max-width:1000px;margin:auto;padding:16px}
+    header {display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+    header strong {font-size:24px;margin-right:auto}
+    a,button {font:inherit;color:#145539}
+    button {border:1px solid #145539;background:#f1f8f2;padding:6px 12px;border-radius:10px;cursor:pointer}
+    #catalog input {padding:12px;width:100%;font:inherit;border:1px solid #88a69a;box-sizing:border-box;border-radius:10px}
+    #catalog details {border-bottom:1px solid #d5e1dc;padding:14px 0}
+    #catalog summary {cursor:pointer;overflow-wrap:anywhere}
+    #catalog code {font-weight:bold;color:#175e43;margin-right:12px}
+    #catalog pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;background:#f2f6f4;border-radius:10px}
+  </style>
 </head>
 <body>
-  <div id="swagger-ui"></div>
-  <script src="https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js"></script>
+  <header><strong>PetMatch API</strong><a href="openapi.yaml">OpenAPI YAML</a><button type="button" id="switch" hidden>Список операций</button></header>
+  <main id="catalog">
+    <p>Откройте операцию, чтобы увидеть параметры, коды ответа и ссылки на схемы. Интерактивный Swagger UI подключится при доступе к unpkg.com.</p>
+    <input id="query" type="search" aria-label="Поиск по API" placeholder="Например, /pets или «заявка»">
+    <p role="status" id="status">Загрузка описания API…</p>
+    <div id="operations"></div>
+  </main>
+  <div id="swagger-ui" hidden></div>
   <script>
-    // Путь относительный: работает и напрямую (/docs), и за прокси (/api/docs).
-    window.ui = SwaggerUIBundle({ url: 'openapi.yaml', dom_id: '#swagger-ui', persistAuthorization: true });
+    // The local index is available before the optional interactive UI loads.
+    const spec = new URL("openapi.yaml", location.href);
+    const base = new URL("./", spec);
+    const catalog = document.querySelector("#catalog");
+    const operations = document.querySelector("#operations");
+    const statusText = document.querySelector("#status");
+    const query = document.querySelector("#query");
+    const swagger = document.querySelector("#swagger-ui");
+    const toggle = document.querySelector("#switch");
+    query.oninput = () => {
+      const term = query.value.toLowerCase().trim();
+      let count = 0;
+      for (const row of operations.children) {
+        row.hidden = !row.firstChild.textContent.toLowerCase().includes(term);
+        if (!row.hidden) count++;
+      }
+      statusText.textContent = "Найдено операций · " + count;
+    };
+    fetch(spec).then(response => {
+      if (!response.ok) throw new Error("openapi.yaml");
+      return response.text();
+    }).then(text => {
+      // Only index the top-level paths and display each YAML block verbatim.
+      let path = "", method = "", lines = [];
+      function showOperation() {
+        if (!method) return;
+        const row = document.createElement("details");
+        const label = document.createElement("summary");
+        const code = document.createElement("code");
+        code.textContent = method.toUpperCase()+" "+path;
+        const title = lines.find(line => line.startsWith("      summary: ")) || "";
+        label.append(code, " " + title.trim().replace(/^summary: /, ""));
+        const body = document.createElement("pre");
+        body.textContent = lines.map(line => line.slice(4)).join("\n");
+        row.append(label, body);
+        operations.append(row);
+      }
+      for (const line of text.split(/\r?\n/)) {
+        const route = /^  (\/\S*):$/.exec(line);
+        const verb = /^    (get|post|put|delete|patch):$/.exec(line);
+        if (route || verb || line === "components:") {
+          showOperation();
+          method = verb ? verb[1] : "";
+          lines = [];
+          if (route) path = route[1];
+          if (line === "components:") break;
+        }
+        if (method) lines.push(line);
+      }
+      query.oninput();
+    }).catch(() => {statusText.textContent = "Не удалось загрузить список. Откройте файл OpenAPI YAML по ссылке выше."});
+    function showSwagger() {
+      if (!window.SwaggerUIBundle) return;
+      window.ui = SwaggerUIBundle({
+        url: spec.href, dom_id: "#swagger-ui", persistAuthorization: false, validatorUrl: null,
+        requestInterceptor(req) {
+          // Respect the nginx /api/ prefix even when the external port changes.
+          const url = new URL(req.url, spec);
+          if (url.origin === base.origin && !url.pathname.startsWith(base.pathname)) {
+            url.pathname = base.pathname + url.pathname.replace(/^\/+/, "");
+          }
+          req.url = url.href;
+          return req;
+        },
+        onComplete() {
+          if (!window.ui.specSelectors.specJson().get("paths")) return;
+          toggle.hidden = false;
+          toggle.onclick = () => {
+            catalog.hidden = !catalog.hidden;
+            swagger.hidden = !catalog.hidden;
+            toggle.textContent = catalog.hidden ? "Список операций" : "Swagger UI";
+          };
+          if (!query.value && !operations.querySelector("details[open]")) toggle.onclick();
+        }
+      });
+    }
+    const css = document.createElement("link");
+    css.rel = "stylesheet";
+    css.href = "https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui.css";
+    css.onload = () => {
+      const js = document.createElement("script");
+      js.src = "https://unpkg.com/swagger-ui-dist@5.17.14/swagger-ui-bundle.js";
+      js.onload = showSwagger;
+      document.head.append(js);
+    };
+    document.head.append(css);
   </script>
 </body>
 </html>

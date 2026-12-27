@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 )
 
 type fakePetRepo struct{ pets map[int]model.Pet }
@@ -16,6 +16,7 @@ func (f *fakePetRepo) CreatePet(p model.Pet) (int, error) {
 	f.pets[id] = p
 	return id, nil
 }
+func (f *fakePetRepo) UpdatePet(p model.Pet) error { f.pets[p.ID] = p; return nil }
 func (f *fakePetRepo) GetPetByID(id int) (model.Pet, error) {
 	p, ok := f.pets[id]
 	if !ok {
@@ -32,7 +33,7 @@ func TestCreatePetValidation(t *testing.T) {
 		"без клички":            {Type: "dog"},
 		"неверный тип":          {Name: "Рич", Type: "dragon"},
 		"отрицательный возраст": {Name: "Рич", Type: "dog", Age: -1},
-		"слишком старый":        {Name: "Рич", Type: "dog", Age: 99},
+		"слишком старый":        {Name: "Рич", Type: "dog", Age: 151},
 		"неверный режим":        {Name: "Рич", Type: "dog", AdoptionMode: "weird"},
 	}
 	for name, p := range bad {
@@ -51,4 +52,14 @@ func TestCreatePetDefaultsToOpenMode(t *testing.T) {
 	if p.AdoptionMode != model.AdoptionOpen || p.Name != "Рич" {
 		t.Fatalf("ожидали режим open и обрезанное имя, получили %+v", p)
 	}
+}
+
+func (f *fakePetRepo) SetMode(owner, id int, mode string) error {
+	p, ok := f.pets[id]
+	if !ok || p.OwnerID != owner {
+		return sql.ErrNoRows
+	}
+	p.AdoptionMode = mode
+	f.pets[id] = p
+	return nil
 }

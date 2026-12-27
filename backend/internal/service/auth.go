@@ -3,7 +3,7 @@ package service
 import (
 	"strings"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -36,10 +36,10 @@ func (s *AuthService) Register(email, password, role, displayName string) (AuthR
 	switch {
 	case !validEmail(email):
 		return AuthResult{}, invalid("Введите корректный email")
-	case len(password) < minPasswordLen:
+	case runeLen(password) < minPasswordLen:
 		return AuthResult{}, invalid("Пароль должен быть не короче 6 символов")
 	case len(password) > 72: // ограничение bcrypt
-		return AuthResult{}, invalid("Пароль слишком длинный (максимум 72 символа)")
+		return AuthResult{}, invalid("Пароль слишком длинный (максимум 72 байта в UTF-8)")
 	case role != "user" && role != "shelter":
 		return AuthResult{}, invalid("Роль должна быть user или shelter")
 	case displayName == "":
@@ -80,6 +80,20 @@ func (s *AuthService) Login(email, password string) (AuthResult, error) {
 	}
 	if bcrypt.CompareHashAndPassword([]byte(acc.PasswordHash), []byte(password)) != nil {
 		return AuthResult{}, unauthorized("Неверный email или пароль")
+	}
+	return AuthResult{Token: s.tokens.Issue(acc.ID), Account: acc}, nil
+}
+
+func (s *AuthService) DemoSession(email, role string) (AuthResult, error) {
+	acc, err := s.repo.GetAccountByEmail(email)
+	if err != nil {
+		if isNoRows(err) {
+			return AuthResult{}, notFound("Демоаккаунт отсутствует в этой базе")
+		}
+		return AuthResult{}, err
+	}
+	if acc.Role != role {
+		return AuthResult{}, forbidden("Демороль недоступна")
 	}
 	return AuthResult{Token: s.tokens.Issue(acc.ID), Account: acc}, nil
 }

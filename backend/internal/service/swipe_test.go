@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 )
 
 type fakeSwipeRepo struct {

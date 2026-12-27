@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 )
 
 type fakeStorage struct{ saved int }

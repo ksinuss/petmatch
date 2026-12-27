@@ -1,31 +1,49 @@
 # Запуск всей системы одной командой:  docker compose up --build
 # Параметры читаются из .env (шаблон — .env.example); без .env всё работает с демо-значениями.
 services:
+  ml:
+    build:
+      context: ./ml
+    environment:
+      OLLAMA_EMBED_URL: ${OLLAMA_EMBED_URL:-}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-bge-m3}
+    restart: unless-stopped
+
   api:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: backend/Dockerfile
     environment:
-      AUTH_SECRET: ${AUTH_SECRET:-dev-insecure-secret-change-me}
+      AUTH_SECRET: ${AUTH_SECRET:-}
       TOKEN_TTL_HOURS: ${TOKEN_TTL_HOURS:-72}
       SEED_DEMO: ${SEED_DEMO:-true}
-      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://127.0.0.1:3000}
+      CORS_ORIGINS: http://localhost:${WEB_PORT:-3000},http://127.0.0.1:${WEB_PORT:-3000},${CORS_ORIGINS:-}
       # Необязательно: Yandex Object Storage вместо локального диска
       YANDEX_ACCESS_KEY_ID: ${YANDEX_ACCESS_KEY_ID:-}
       YANDEX_SECRET_ACCESS_KEY: ${YANDEX_SECRET_ACCESS_KEY:-}
       S3_BUCKET: ${S3_BUCKET:-pets-photos}
+      ML_BASE_URL: ${ML_BASE_URL:-http://ml:8000}
+      AI_PROVIDER: ${AI_PROVIDER:-local}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:14b}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://openrouter.ai/api/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-openrouter/free}
     ports:
-      - "8080:8080"
+      - "127.0.0.1:${API_PORT:-18080}:8080"
+    depends_on:
+      ml:
+        condition: service_started
     volumes:
       - petmatch_data:/data   # БД и загруженные фото переживают перезапуск
     restart: unless-stopped
 
   web:
     build:
-      context: ./pet-swipe-app
+      context: ./frontend
       dockerfile: Dockerfile
     ports:
-      - "3000:3000"
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy

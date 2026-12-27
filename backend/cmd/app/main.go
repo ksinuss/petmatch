@@ -11,17 +11,16 @@ import (
 	"syscall"
 	"time"
 
-	"petmatch.local/backend/internal/app"
-	"petmatch.local/backend/internal/config"
-	"petmatch.local/backend/internal/database"
+	"github.com/tkachevamaria/petmatch/backend/internal/app"
+	"github.com/tkachevamaria/petmatch/backend/internal/config"
+	"github.com/tkachevamaria/petmatch/backend/internal/database"
 )
 
 func main() {
 	cfg := config.Load()
-	if cfg.AuthSecret == config.DefaultAuthSecret {
-		log.Println("WARNING: AUTH_SECRET не задан, используется небезопасное значение для разработки")
+	if err := cfg.ResolveSecret(); err != nil {
+		log.Fatal(err)
 	}
-
 	db, err := database.InitDB(cfg.DBPath)
 	if err != nil {
 		log.Fatal(err)

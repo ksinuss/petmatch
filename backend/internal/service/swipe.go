@@ -1,6 +1,6 @@
 package service
 
-import "petmatch.local/backend/internal/model"
+import "github.com/tkachevamaria/petmatch/backend/internal/model"
 
 type SwipeRepository interface {
 	CreateSwipe(userID, petID int, isLike bool) error
@@ -35,6 +35,9 @@ func (s *SwipeService) Swipe(userID, petID int, isLike bool) (model.SwipeResult,
 	}
 
 	if err := s.repo.CreateSwipe(userID, petID, isLike); err != nil {
+		if isNoRows(err) {
+			return model.SwipeResult{}, conflict("Анкета уже недоступна для оценки")
+		}
 		if isUnique(err) {
 			return model.SwipeResult{}, conflict("Вы уже оценили этого питомца")
 		}
@@ -67,6 +70,9 @@ func (s *SwipeService) OwnerSwipe(ownerID, userID, petID int, isLike bool) (mode
 	}
 
 	if err := s.repo.CreateOwnerSwipe(ownerID, userID, petID, isLike); err != nil {
+		if isNoRows(err) {
+			return model.SwipeResult{}, conflict("Анкета уже недоступна для оценки")
+		}
 		if isUnique(err) {
 			return model.SwipeResult{}, conflict("Вы уже ответили этому пользователю")
 		}

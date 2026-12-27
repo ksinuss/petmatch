@@ -4,8 +4,8 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
-	"petmatch.local/backend/internal/model"
-	"petmatch.local/backend/internal/service"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/service"
 )
 
 type PreferencesHandler struct {

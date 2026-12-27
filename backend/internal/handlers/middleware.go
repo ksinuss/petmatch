@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"petmatch.local/backend/internal/service"
+	"github.com/tkachevamaria/petmatch/backend/internal/service"
 )
 
 const userIDKey = "userID"
@@ -24,6 +24,7 @@ func AuthRequired(tokens *service.TokenManager) gin.HandlerFunc {
 			respondError(c, err)
 			return
 		}
+		c.Header("Cache-Control", "private, no-store")
 		c.Set(userIDKey, id)
 		c.Next()
 	}

@@ -2,13 +2,16 @@
 package handlers
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"petmatch.local/backend/internal/service"
+	"github.com/tkachevamaria/petmatch/backend/internal/service"
 )
 
 // ErrorBody — единый формат ошибки для всех эндпоинтов.
@@ -43,7 +46,11 @@ func respondError(c *gin.Context, err error) {
 
 // bindJSON разбирает тело запроса; при ошибке сам отвечает 400 и возвращает false.
 func bindJSON(c *gin.Context, dst any) bool {
-	if err := c.ShouldBindJSON(dst); err != nil {
+	// Decode exactly one object. Decoding null into a struct otherwise succeeds
+	// with zero values, and a streaming decoder can ignore trailing garbage.
+	raw, err := io.ReadAll(http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20))
+	raw = bytes.TrimSpace(raw)
+	if err != nil || len(raw) == 0 || raw[0] != '{' || json.Unmarshal(raw, dst) != nil {
 		abort(c, http.StatusBadRequest, "invalid_input", "Некорректный JSON в теле запроса")
 		return false
 	}

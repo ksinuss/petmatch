@@ -2,28 +2,35 @@ package handlers
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
-	"petmatch.local/backend/internal/model"
-	"petmatch.local/backend/internal/service"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/service"
 )
 
 type PetHandler struct {
 	service *service.PetService
 	photos  *service.PhotoService
+	viewer  interface {
+		ViewerState(int, int) (model.ViewerState, error)
+	}
 }
 
-func NewPetHandler(s *service.PetService, p *service.PhotoService) *PetHandler {
-	return &PetHandler{service: s, photos: p}
+func NewPetHandler(s *service.PetService, p *service.PhotoService, v interface {
+	ViewerState(int, int) (model.ViewerState, error)
+}) *PetHandler {
+	return &PetHandler{service: s, photos: p, viewer: v}
 }
 
 type CreatePetInput struct {
-	Name         string `json:"name"`
-	Type         string `json:"type"`
-	Breed        string `json:"breed"`
-	Age          int    `json:"age"`
-	Description  string `json:"description"`
-	AdoptionMode string `json:"adoption_mode"`
+	Name         string           `json:"name"`
+	Type         string           `json:"type"`
+	Breed        string           `json:"breed"`
+	Age          int              `json:"age"`
+	Description  string           `json:"description"`
+	AdoptionMode string           `json:"adoption_mode"`
+	Details      model.PetDetails `json:"details"`
 }
 
 func (h *PetHandler) Create(c *gin.Context) {
@@ -33,7 +40,7 @@ func (h *PetHandler) Create(c *gin.Context) {
 	}
 	pet, err := h.service.CreatePet(model.Pet{
 		OwnerID: userID(c), Name: in.Name, Type: in.Type, Breed: in.Breed,
-		Age: in.Age, Description: in.Description, AdoptionMode: in.AdoptionMode,
+		Age: in.Age, Description: in.Description, AdoptionMode: in.AdoptionMode, Details: in.Details,
 	})
 	if err != nil {
 		respondError(c, err)
@@ -52,7 +59,16 @@ func (h *PetHandler) Get(c *gin.Context) {
 		respondError(c, err)
 		return
 	}
-	c.JSON(http.StatusOK, pet)
+	state, err := h.viewer.ViewerState(userID(c), id)
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.Header("Cache-Control", "private, no-store")
+	c.JSON(http.StatusOK, struct {
+		model.Pet
+		model.ViewerState
+	}{pet, state})
 }
 
 func (h *PetHandler) Mine(c *gin.Context) {
@@ -78,7 +94,17 @@ func (h *PetHandler) ByOwner(c *gin.Context) {
 }
 
 func (h *PetHandler) Feed(c *gin.Context) {
-	pets, err := h.service.GetFeed(userID(c))
+	limit, err := strconv.Atoi(c.DefaultQuery("limit", "50"))
+	if err != nil {
+		abort(c, 400, "invalid_input", "Некорректный limit")
+		return
+	}
+	offset, err := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	if err != nil {
+		abort(c, 400, "invalid_input", "Некорректный offset")
+		return
+	}
+	pets, err := h.service.GetFeedPage(userID(c), limit, offset)
 	if err != nil {
 		respondError(c, err)
 		return
@@ -92,17 +118,8 @@ func (h *PetHandler) UploadPhoto(c *gin.Context) {
 	if !ok {
 		return
 	}
-	// Жёсткий потолок на тело запроса, чтобы нельзя было залить гигабайты.
-	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, service.MaxPhotoSize+1<<20)
-
-	fh, err := c.FormFile("photo")
-	if err != nil {
-		abort(c, http.StatusBadRequest, "invalid_input", "Прикрепите файл в поле photo (не больше 5 МБ)")
-		return
-	}
-	f, err := fh.Open()
-	if err != nil {
-		respondError(c, err)
+	f, ok := imageFile(c)
+	if !ok {
 		return
 	}
 	defer f.Close()
@@ -113,4 +130,39 @@ func (h *PetHandler) UploadPhoto(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusCreated, gin.H{"url": url})
+}
+
+func (h *PetHandler) Update(c *gin.Context) {
+	id, ok := pathID(c, "id")
+	if !ok {
+		return
+	}
+	var in CreatePetInput
+	if !bindJSON(c, &in) {
+		return
+	}
+	p, err := h.service.UpdatePet(model.Pet{ID: id, OwnerID: userID(c), Name: in.Name, Type: in.Type, Breed: in.Breed, Age: in.Age, Description: in.Description, AdoptionMode: in.AdoptionMode, Details: in.Details})
+	if err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, p)
+}
+
+func (h *PetHandler) Mode(c *gin.Context) {
+	id, ok := pathID(c, "id")
+	if !ok {
+		return
+	}
+	var in struct {
+		Mode string `json:"adoption_mode"`
+	}
+	if !bindJSON(c, &in) {
+		return
+	}
+	if err := h.service.SetMode(userID(c), id, in.Mode); err != nil {
+		respondError(c, err)
+		return
+	}
+	c.JSON(200, gin.H{"id": id, "adoption_mode": in.Mode})
 }

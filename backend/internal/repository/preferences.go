@@ -3,7 +3,7 @@ package repository
 import (
 	"database/sql"
 
-	"petmatch.local/backend/internal/model"
+	"github.com/tkachevamaria/petmatch/backend/internal/model"
 )
 
 // PreferencesRepository — предпочтения пользователя для ленты.

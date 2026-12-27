@@ -1,20 +1,27 @@
-# Секреты и окружение
+# Секреты и локальные настройки
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
+*.auth-key
 
-# IDE
-.vscode/
-.idea/
-*.swp
-
-# Данные и загрузки
+# Данные приложения
 *.db
+*.db-*
+*.sqlite
+*.sqlite3
 uploads/
 
-# Логи и бинарники
-*.log
+# Среда разработки и сборка
+.idea/
+.vscode/
+*.swp
+.DS_Store
 *.exe
 /server
 node_modules/
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+*.log
+*.zip
