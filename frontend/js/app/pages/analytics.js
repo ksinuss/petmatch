@@ -1,0 +1,7 @@
+import { h, icon, emptyState } from '../ui.js';
+import { api } from '../api.js';
+export function AnalyticsPage(container){
+ const body=h('section',{class:'page analytics-page'}); container.append(h('header',{class:'topbar'},h('h1',{class:'topbar-title'},'Аналитика приюта')),body);
+ async function load(){try{const d=await api.shelterAnalytics(); const metrics=[['Опубликовано анкет',d.pets_total||0,'Всего питомцев'],['Ищут дом',d.pets_available||0,'Активные анкеты'],['Доступные чаты',d.matches_total||0,'Диалоги, в которых можно писать'],['Заявки',d.requests_total||0,'Обращения пользователей'],['Успешные пристройства',d.adoptions_confirmed||0,'Подтверждённые результаты']]; body.replaceChildren(h('div',{class:'section-intro'},h('h2',null,'Эффективность пристройства'),h('p',null,'Сводка по анкетам и взаимодействиям вашего приюта.')),h('div',{class:'metric-grid'},...metrics.map(([label,value,sub])=>h('article',{class:'metric-card'},h('span',{class:'metric-label'},label),h('strong',{class:'metric-value'},String(value)),h('small',null,sub)))),h('div',{class:'analytics-note'},icon('info',19),h('p',null,'Метрики обновляются на основе данных PetMatch. Статистика отражает активность в системе, а не гарантирует фактическое завершение пристройства без подтверждения приютом.')));}catch(e){body.replaceChildren(emptyState({title:'Аналитика недоступна',text:e.message}));}}
+ load(); return ()=>{};
+}
